@@ -1208,8 +1208,25 @@
     function initAdminAuthListener() {
       if (!supabaseClient || !supabaseClient.auth) return;
 
-      supabaseClient.auth.getSession().then(({ data }) => {
+      supabaseClient.auth.getSession().then(async ({ data, error }) => {
+        if (error) {
+          console.error('Could not restore admin session:', error);
+          currentAdminSession = null;
+          updateAdminUI();
+          return;
+        }
         currentAdminSession = data?.session || null;
+        if (currentAdminSession && currentAdminSession.user?.id !== ADMIN_USER_ID) {
+          await supabaseClient.auth.signOut();
+          currentAdminSession = null;
+        }
+        updateAdminUI();
+        if (currentAdminSession?.user?.id === ADMIN_USER_ID) {
+          loadPendingReviews();
+        }
+      }).catch((error) => {
+        console.error('Admin session check failed:', error);
+        currentAdminSession = null;
         updateAdminUI();
       });
 
@@ -1441,7 +1458,7 @@
                 metric: p.metric,
                 rating: 5.0,
                 badge: 'Verified Handover',
-                imageUrl: p.image_url || DEFAULT_PROJECTS[0].imageUrl,
+                imageUrl: p.image_url || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
                 summary: p.summary
               })),
               ...DEFAULT_PROJECTS
