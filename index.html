@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Engr. Jan Sher Khan | Security &amp; Solar Solutions Specialist — KPK</title>
+  <meta name="description" content="Professional CCTV security, electric safety fencing, and solar power plant design and installation across Peshawar and Khyber Pakhtunkhwa, Pakistan. Request a free site survey.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://prof-engineering-solutions.netlify.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Engr. Jan Sher Khan | Security &amp; Solar Solutions Specialist">
+  <meta property="og:description" content="CCTV security, electric safety fencing, and solar power solutions across KPK. Request a free site survey.">
+  <meta property="og:url" content="https://prof-engineering-solutions.netlify.app/">
+  <meta name="twitter:card" content="summary">
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client (Ready for your Supabase URL & Anon Key) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -915,6 +923,7 @@
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
 
+    const ADMIN_USER_ID = '72140bd0-c7b0-4dcd-8033-51c8664b820a';
     let currentAdminSession = null;
 
     // =========================================================================
@@ -1207,7 +1216,7 @@
       supabaseClient.auth.onAuthStateChange((_event, session) => {
         currentAdminSession = session;
         updateAdminUI();
-        if (session) {
+        if (session?.user?.id === ADMIN_USER_ID) {
           loadPendingReviews();
         }
       });
@@ -1220,7 +1229,7 @@
       const statusEl = document.getElementById('admin-session-status');
       const headerBtn = document.getElementById('header-admin-btn');
 
-      const isAuthed = Boolean(currentAdminSession && currentAdminSession.user);
+      const isAuthed = Boolean(currentAdminSession?.user?.id === ADMIN_USER_ID);
       if (loginForm) loginForm.classList.toggle('hidden', isAuthed);
       if (dashPanel) dashPanel.classList.toggle('hidden', !isAuthed);
       if (logoutBtn) logoutBtn.classList.toggle('hidden', !isAuthed);
@@ -1242,7 +1251,7 @@
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         updateAdminUI();
-        if (currentAdminSession) {
+        if (currentAdminSession?.user?.id === ADMIN_USER_ID) {
           loadPendingReviews();
         }
       } else {
@@ -1270,6 +1279,13 @@
         if (error) throw error;
         currentAdminSession = data.session;
         document.getElementById('admin-login-form').reset();
+        if (currentAdminSession?.user?.id !== ADMIN_USER_ID) {
+          await supabaseClient.auth.signOut();
+          currentAdminSession = null;
+          updateAdminUI();
+          showToast('This account is not authorized for administrator access.');
+          return;
+        }
         updateAdminUI();
         await loadPendingReviews();
         showToast('Administrator signed in.');
@@ -1321,7 +1337,7 @@
 
     async function loadPendingReviews() {
       const container = document.getElementById('pending-reviews-list');
-      if (!container || !supabaseClient || !currentAdminSession) return;
+      if (!container || !supabaseClient || currentAdminSession?.user?.id !== ADMIN_USER_ID) return;
 
       container.innerHTML = '<p class="text-sm text-slate-400">Loading pending reviews...</p>';
 
@@ -1370,7 +1386,7 @@
     }
 
     async function moderateReview(reviewId, action) {
-      if (!supabaseClient || !currentAdminSession) {
+      if (!supabaseClient || currentAdminSession?.user?.id !== ADMIN_USER_ID) {
         showToast('Please sign in as administrator first.');
         return;
       }
@@ -1650,7 +1666,7 @@
 
     async function handleAddProject(e) {
       e.preventDefault();
-      if (!currentAdminSession || !currentAdminSession.user) {
+      if (currentAdminSession?.user?.id !== ADMIN_USER_ID) {
         showToast('Please sign in as administrator first.');
         toggleAdminModal(true);
         return;

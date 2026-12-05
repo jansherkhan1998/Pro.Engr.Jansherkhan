@@ -1,0 +1,32 @@
+name: Site checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate required site files and SEO
+        run: |
+          test -f index.html
+          test -f netlify.toml
+          test -f sitemap.xml
+          test -f robots.txt
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class CheckHTML(HTMLParser):
+              pass
+          html = Path("index.html").read_text(encoding="utf-8")
+          CheckHTML().feed(html)
+          assert '<meta name="description"' in html
+          assert '<link rel="canonical"' in html
+          assert 'to = "/engr_jan_sher_khan_security_solar_solutions_specialist.html"' not in Path("netlify.toml").read_text()
+          print("Static site checks passed.")
+          PY
