@@ -894,6 +894,69 @@
           </div>
         </div>
 
+
+        <!-- Admin-only Quotation Manager -->
+        <section class="border-t border-gold-500/25 pt-6 space-y-6">
+          <div>
+            <h4 class="text-lg font-extrabold text-gold-400">Quotation Manager</h4>
+            <p class="text-xs text-slate-400 mt-1">Private workspace: manage your own PKR rates and prepare client quotations.</p>
+          </div>
+          <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4 space-y-3">
+            <h5 class="font-bold text-white">1. Manage material and service rates</h5>
+            <form id="quote-item-form" onsubmit="saveQuoteItem(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+              <input id="qi-name" required maxlength="100" placeholder="Item / service name" class="sm:col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+              <select id="qi-service" class="px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                <option>CCTV</option><option>Solar</option><option>Electric Fencing</option><option>Security Systems</option>
+              </select>
+              <input id="qi-unit" required maxlength="30" placeholder="Unit (piece, metre)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+              <input id="qi-cost" required type="number" min="0" step="0.01" placeholder="Your cost (PKR)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+              <button class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-gold-500 text-navy-950 font-bold text-sm">Add rate</button>
+            </form>
+            <p class="text-xs text-amber-200">Rates start empty/zero because supplier prices change. Enter your latest local purchase rates; these are private and are not shown to clients.</p>
+            <div id="quote-items-list" class="space-y-2"><p class="text-sm text-slate-400">Loading rates...</p></div>
+          </div>
+          <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4 space-y-4">
+            <h5 class="font-bold text-white">2. Create a quotation</h5>
+            <form id="quotation-form" onsubmit="saveQuotation(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="q-customer" required maxlength="120" placeholder="Client name *" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                <input id="q-phone" maxlength="40" placeholder="Client phone" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                <input id="q-city" maxlength="100" placeholder="City / location" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                <select id="q-service" onchange="refreshQuoteItemOptions()" class="px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <option>CCTV</option><option>Solar</option><option>Electric Fencing</option><option>Security Systems</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-[1fr_110px_auto] gap-2">
+                <select id="q-item" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"><option value="">Add a rate first</option></select>
+                <input id="q-qty" type="number" min="0.01" step="0.01" value="1" aria-label="Quantity" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                <button type="button" onclick="addQuotationLine()" class="px-4 py-2.5 rounded-xl bg-navy-700 border border-gold-500/30 text-gold-200 font-bold text-sm">Add item</button>
+              </div>
+              <div id="quotation-lines" class="space-y-2"><p class="text-xs text-slate-400">No items added yet.</p></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label class="text-xs text-slate-300">Labour cost (PKR)<input id="q-labour" type="number" min="0" step="0.01" value="0" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
+                <label class="text-xs text-slate-300">Transport (PKR)<input id="q-transport" type="number" min="0" step="0.01" value="0" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
+                <label class="text-xs text-slate-300">Profit margin (%)<input id="q-margin" type="number" min="0" max="500" step="0.5" value="20" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
+              </div>
+              <label class="block text-xs text-slate-300">Notes / scope (optional)<textarea id="q-notes" rows="2" maxlength="1000" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></textarea></label>
+              <div class="rounded-xl bg-navy-950 border border-gold-500/30 p-3 space-y-1 text-sm">
+                <div class="flex justify-between text-slate-300"><span>Material cost</span><strong id="q-material-total">PKR 0</strong></div>
+                <div class="flex justify-between text-slate-300"><span>Labour + transport</span><strong id="q-extra-total">PKR 0</strong></div>
+                <div class="flex justify-between text-slate-300"><span>Internal cost</span><strong id="q-cost-total">PKR 0</strong></div>
+                <div class="flex justify-between text-emerald-300"><span>Estimated profit</span><strong id="q-profit-total">PKR 0</strong></div>
+                <div class="flex justify-between text-gold-300 text-lg border-t border-gold-500/20 pt-2"><span>Client quotation</span><strong id="q-grand-total">PKR 0</strong></div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 font-extrabold text-sm">Save quotation</button>
+                <button type="button" onclick="resetQuotationForm()" class="px-4 py-3 rounded-xl bg-navy-700 text-slate-200 text-sm">Clear form</button>
+              </div>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h5 class="font-bold text-white">3. Previous quotations</h5><button type="button" onclick="loadQuotationData()" class="text-xs px-3 py-2 rounded-lg bg-navy-950 border border-gold-500/30 text-gold-200">Refresh</button></div>
+            <div id="quotation-history" class="space-y-2"><p class="text-sm text-slate-400">Loading quotations...</p></div>
+          </div>
+        </section>
+
         <!-- Add Completed Project Form (Authenticated via Supabase session) -->
         <div class="border-t border-gold-500/25 pt-6">
           <h4 class="text-lg font-extrabold text-gold-400 mb-4" data-i18n="modalAddProjectTitle">Add Completed Project</h4>
@@ -1289,6 +1352,7 @@
         updateAdminUI();
         if (currentAdminSession?.user?.id === ADMIN_USER_ID) {
           loadPendingReviews();
+          loadQuotationData();
         }
       }).catch((error) => {
         console.error('Admin session check failed:', error);
@@ -1301,6 +1365,7 @@
         updateAdminUI();
         if (session?.user?.id === ADMIN_USER_ID) {
           loadPendingReviews();
+          loadQuotationData();
         }
       });
     }
@@ -1336,6 +1401,7 @@
         updateAdminUI();
         if (currentAdminSession?.user?.id === ADMIN_USER_ID) {
           loadPendingReviews();
+          loadQuotationData();
         }
       } else {
         modal.classList.add('hidden');
@@ -1371,6 +1437,7 @@
         }
         updateAdminUI();
         await loadPendingReviews();
+        await loadQuotationData();
         showToast('Administrator signed in.');
       } catch (err) {
         console.error('Admin login error:', err);
@@ -1844,6 +1911,206 @@
         btn.disabled = false;
         btn.textContent = 'Publish Project';
       }
+    }
+
+
+    // =========================================================================
+    // ADMIN QUOTATION MANAGER
+    // =========================================================================
+    let quotationCatalog = [];
+    let quotationLines = [];
+
+    function isVerifiedAdmin() {
+      return Boolean(currentAdminSession && currentAdminSession.user && currentAdminSession.user.id === ADMIN_USER_ID);
+    }
+    function moneyPKR(value) {
+      return 'PKR ' + Number(value || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
+    }
+    async function loadQuotationData() {
+      if (!isVerifiedAdmin() || !supabaseClient) return;
+      const itemsBox = document.getElementById('quote-items-list');
+      const historyBox = document.getElementById('quotation-history');
+      if (itemsBox) itemsBox.innerHTML = '<p class="text-sm text-slate-400">Loading rates...</p>';
+      if (historyBox) historyBox.innerHTML = '<p class="text-sm text-slate-400">Loading quotations...</p>';
+      const results = await Promise.all([
+        supabaseClient.from('quotation_items').select('*').order('service').order('name'),
+        supabaseClient.from('quotations').select('*').order('created_at', { ascending: false }).limit(30)
+      ]);
+      if (results[0].error || results[1].error) {
+        console.error('Quotation data error:', results[0].error || results[1].error);
+        if (itemsBox) itemsBox.innerHTML = '<p class="text-sm text-rose-300">Could not load rates. Please refresh.</p>';
+        if (historyBox) historyBox.innerHTML = '<p class="text-sm text-rose-300">Could not load quotation history.</p>';
+        return;
+      }
+      quotationCatalog = results[0].data || [];
+      renderQuotationCatalog();
+      renderQuotationHistory(results[1].data || []);
+      refreshQuoteItemOptions();
+      updateQuotationTotals();
+    }
+    function renderQuotationCatalog() {
+      const box = document.getElementById('quote-items-list');
+      if (!box) return;
+      if (!quotationCatalog.length) {
+        box.innerHTML = '<p class="text-sm text-slate-400">No rates yet. Add your first material or service above.</p>';
+        return;
+      }
+      box.innerHTML = quotationCatalog.map(function(item) {
+        return '<div class="grid grid-cols-1 sm:grid-cols-[1fr_130px_110px_auto] gap-2 items-center bg-navy-950/80 rounded-xl p-2">' +
+          '<div class="min-w-0"><div class="text-sm font-semibold text-white break-words">' + escapeHtml(item.name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(item.service) + ' · per ' + escapeHtml(item.unit) + '</div></div>' +
+          '<input aria-label="Rate for ' + escapeHtml(item.name) + '" id="rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.unit_cost || 0) + '" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
+          '<button type="button" onclick="updateQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Save rate</button>' +
+          '<button type="button" onclick="deleteQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-rose-900 text-rose-100 text-xs">Delete</button></div>';
+      }).join('');
+    }
+    async function saveQuoteItem(event) {
+      event.preventDefault();
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      const payload = {
+        name: document.getElementById('qi-name').value.trim(),
+        service: document.getElementById('qi-service').value,
+        unit: document.getElementById('qi-unit').value.trim(),
+        unit_cost: Number(document.getElementById('qi-cost').value)
+      };
+      if (!payload.name || !payload.unit || !Number.isFinite(payload.unit_cost) || payload.unit_cost < 0) return showToast('Please enter a valid item and rate.');
+      const { error } = await supabaseClient.from('quotation_items').insert(payload);
+      if (error) { console.error(error); return showToast('Could not save this rate.'); }
+      document.getElementById('quote-item-form').reset();
+      await loadQuotationData();
+      showToast('Rate added.');
+    }
+    async function updateQuoteItem(id) {
+      if (!isVerifiedAdmin()) return;
+      const input = document.getElementById('rate-' + id);
+      const value = Number(input && input.value);
+      if (!Number.isFinite(value) || value < 0) return showToast('Enter a valid rate.');
+      const { error } = await supabaseClient.from('quotation_items').update({ unit_cost: value, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) return showToast('Could not update this rate.');
+      await loadQuotationData();
+      showToast('Rate updated.');
+    }
+    async function deleteQuoteItem(id) {
+      if (!isVerifiedAdmin() || !confirm('Delete this rate from your price list?')) return;
+      const { error } = await supabaseClient.from('quotation_items').delete().eq('id', id);
+      if (error) return showToast('Could not delete this rate.');
+      await loadQuotationData();
+      showToast('Rate deleted.');
+    }
+    function refreshQuoteItemOptions() {
+      const select = document.getElementById('q-item');
+      const service = document.getElementById('q-service');
+      if (!select || !service) return;
+      const options = quotationCatalog.filter(function(item) { return item.service === service.value; });
+      select.innerHTML = options.length ? options.map(function(item) {
+        return '<option value="' + item.id + '">' + escapeHtml(item.name) + ' — ' + moneyPKR(item.unit_cost) + ' / ' + escapeHtml(item.unit) + '</option>';
+      }).join('') : '<option value="">No rates for this service — add one above</option>';
+    }
+    function addQuotationLine() {
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      const id = document.getElementById('q-item').value;
+      const item = quotationCatalog.find(function(row) { return row.id === id; });
+      const qty = Number(document.getElementById('q-qty').value);
+      if (!item || !Number.isFinite(qty) || qty <= 0) return showToast('Choose an item and enter a valid quantity.');
+      quotationLines.push({ id: item.id, name: item.name, unit: item.unit, qty: qty, unit_cost: Number(item.unit_cost) });
+      renderQuotationLines();
+      updateQuotationTotals();
+    }
+    function removeQuotationLine(index) {
+      quotationLines.splice(index, 1);
+      renderQuotationLines();
+      updateQuotationTotals();
+    }
+    function renderQuotationLines() {
+      const box = document.getElementById('quotation-lines');
+      if (!box) return;
+      if (!quotationLines.length) { box.innerHTML = '<p class="text-xs text-slate-400">No items added yet.</p>'; return; }
+      box.innerHTML = quotationLines.map(function(line, index) {
+        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';
+      }).join('');
+    }
+    function getQuotationTotals() {
+      const material = quotationLines.reduce(function(sum, line) { return sum + line.qty * line.unit_cost; }, 0);
+      const labour = Math.max(0, Number(document.getElementById('q-labour').value) || 0);
+      const transport = Math.max(0, Number(document.getElementById('q-transport').value) || 0);
+      const margin = Math.min(500, Math.max(0, Number(document.getElementById('q-margin').value) || 0));
+      const cost = material + labour + transport;
+      const profit = cost * margin / 100;
+      return { material: material, labour: labour, transport: transport, margin: margin, cost: cost, profit: profit, total: cost + profit };
+    }
+    function updateQuotationTotals() {
+      const t = getQuotationTotals();
+      const values = { 'q-material-total': t.material, 'q-extra-total': t.labour + t.transport, 'q-cost-total': t.cost, 'q-profit-total': t.profit, 'q-grand-total': t.total };
+      Object.keys(values).forEach(function(id) { const el = document.getElementById(id); if (el) el.textContent = moneyPKR(values[id]); });
+    }
+    function resetQuotationForm() {
+      document.getElementById('quotation-form').reset();
+      quotationLines = [];
+      renderQuotationLines();
+      updateQuotationTotals();
+      refreshQuoteItemOptions();
+    }
+    async function saveQuotation(event) {
+      event.preventDefault();
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      const customer = document.getElementById('q-customer').value.trim();
+      if (!customer || !quotationLines.length) return showToast('Enter the client name and add at least one item.');
+      const t = getQuotationTotals();
+      const quoteNo = 'JSK-' + new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+      const payload = {
+        quote_no: quoteNo,
+        customer_name: customer,
+        customer_phone: document.getElementById('q-phone').value.trim(),
+        customer_city: document.getElementById('q-city').value.trim(),
+        service: document.getElementById('q-service').value,
+        line_items: quotationLines,
+        material_cost: t.material,
+        labour_cost: t.labour,
+        transport_cost: t.transport,
+        subtotal: t.cost,
+        profit_percent: t.margin,
+        profit_amount: t.profit,
+        total: t.total,
+        notes: document.getElementById('q-notes').value.trim(),
+        status: 'Draft'
+      };
+      const { data, error } = await supabaseClient.from('quotations').insert(payload).select().single();
+      if (error) { console.error(error); return showToast('Could not save quotation.'); }
+      resetQuotationForm();
+      await loadQuotationData();
+      showToast('Quotation ' + data.quote_no + ' saved.');
+    }
+    function renderQuotationHistory(rows) {
+      const box = document.getElementById('quotation-history');
+      if (!box) return;
+      if (!rows.length) { box.innerHTML = '<p class="text-sm text-slate-400">No quotations saved yet.</p>'; return; }
+      box.innerHTML = rows.map(function(q) {
+        return '<div class="bg-navy-950 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-bold text-gold-300">' + escapeHtml(q.quote_no) + ' · ' + moneyPKR(q.total) + '</div><div class="text-xs text-slate-300">' + escapeHtml(q.customer_name) + ' · ' + escapeHtml(q.service) + ' · ' + new Date(q.created_at).toLocaleDateString() + '</div><div class="text-xs text-slate-400">Status: ' + escapeHtml(q.status) + '</div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="printQuotationById(\'' + q.id + '\')" class="px-3 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold">PDF / Print</button><select aria-label="Quotation status" onchange="updateQuotationStatus(\'' + q.id + '\', this.value)" class="px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/30 text-white text-xs">' + ['Draft','Sent','Accepted','Rejected'].map(function(status) { return '<option ' + (q.status === status ? 'selected' : '') + '>' + status + '</option>'; }).join('') + '</select></div></div>';
+      }).join('');
+      window.savedQuotationRows = rows;
+    }
+    async function updateQuotationStatus(id, status) {
+      if (!isVerifiedAdmin()) return;
+      const { error } = await supabaseClient.from('quotations').update({ status: status, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) return showToast('Could not update quotation status.');
+      await loadQuotationData();
+    }
+    function printQuotationById(id) {
+      if (!isVerifiedAdmin()) return;
+      const q = (window.savedQuotationRows || []).find(function(row) { return row.id === id; });
+      if (!q) return showToast('Quotation not found. Refresh the list.');
+      const lines = Array.isArray(q.line_items) ? q.line_items : [];
+      const base = Number(q.subtotal || 0);
+      const factor = base > 0 ? Number(q.total || 0) / base : 1;
+      const rows = lines.map(function(line) {
+        const amount = Number(line.qty || 0) * Number(line.unit_cost || 0) * factor;
+        return '<tr><td>' + escapeHtml(line.name) + '</td><td>' + line.qty + ' ' + escapeHtml(line.unit) + '</td><td>' + moneyPKR(amount) + '</td></tr>';
+      });
+      if (Number(q.labour_cost || 0) > 0) rows.push('<tr><td>Installation / labour</td><td>1</td><td>' + moneyPKR(Number(q.labour_cost) * factor) + '</td></tr>');
+      if (Number(q.transport_cost || 0) > 0) rows.push('<tr><td>Transport</td><td>1</td><td>' + moneyPKR(Number(q.transport_cost) * factor) + '</td></tr>');
+      const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:14px Arial,sans-serif;color:#172033;margin:36px}h1{margin:0;color:#152b49}small{color:#596579}.meta{margin:24px 0;line-height:1.8}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:12px;border:1px solid #ccd3dd;text-align:left}th{background:#eef2f7}.total{text-align:right;font-size:22px;font-weight:bold;margin-top:24px}.note{margin-top:24px;white-space:pre-wrap}@media print{button{display:none}}</style></head><body><h1>Engr. Jan Sher Khan</h1><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2>Quotation</h2><div class="meta"><b>Quotation:</b> ' + escapeHtml(q.quote_no) + '<br><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '<br><b>Client:</b> ' + escapeHtml(q.customer_name) + '<br><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '<br><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '<br><b>Service:</b> ' + escapeHtml(q.service) + '</div><table><thead><tr><th>Description</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Total: ' + moneyPKR(q.total) + '</div><div class="note">' + escapeHtml(q.notes || '') + '</div><p style="margin-top:36px">Thank you for considering our services.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>';
+      const win = window.open('', '_blank');
+      if (!win) return showToast('Allow pop-ups to print the quotation.');
+      win.document.open(); win.document.write(doc); win.document.close();
     }
 
     function readFileAsDataUrl(file) {
