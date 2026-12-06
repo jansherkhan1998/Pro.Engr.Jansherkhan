@@ -2055,7 +2055,7 @@
       const customer = document.getElementById('q-customer').value.trim();
       if (!customer || !quotationLines.length) return showToast('Enter the client name and add at least one item.');
       const t = getQuotationTotals();
-      const quoteNo = 'JSK-' + new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+      const quoteNo = 'JSK-' + new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 17);
       const payload = {
         quote_no: quoteNo,
         customer_name: customer,
