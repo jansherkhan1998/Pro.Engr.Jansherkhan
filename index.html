@@ -2046,10 +2046,15 @@
       const select = document.getElementById('q-item');
       const service = document.getElementById('q-service');
       if (!select || !service) return;
-      const options = quotationCatalog.filter(function(item) { return item.service === service.value; });
-      select.innerHTML = options.length ? options.map(function(item) {
+      // Show only rates for the selected service, and hide items already added
+      // to this quotation. Removing a line makes its saved rate available again.
+      const usedIds = new Set(quotationLines.filter(function(line) { return line.id; }).map(function(line) { return line.id; }));
+      const options = quotationCatalog.filter(function(item) {
+        return item.service === service.value && !usedIds.has(item.id);
+      });
+      select.innerHTML = options.length ? '<option value="">Select an item...</option>' + options.map(function(item) {
         return '<option value="' + item.id + '">' + escapeHtml(item.name) + ' — ' + moneyPKR(item.unit_cost) + ' / ' + escapeHtml(item.unit) + '</option>';
-      }).join('') : '<option value="">No rates for this service — add one above</option>';
+      }).join('') : '<option value="">No unused rates for this service — add manually or remove a line</option>';
     }
     function addQuotationLine() {
       if (!isVerifiedAdmin()) return showToast('Administrator access required.');
@@ -2057,8 +2062,12 @@
       const item = quotationCatalog.find(function(row) { return row.id === id; });
       const qty = Number(document.getElementById('q-qty').value);
       if (!item || !Number.isFinite(qty) || qty <= 0) return showToast('Choose an item and enter a valid quantity.');
+      if (quotationLines.some(function(line) { return line.id === item.id; })) {
+        return showToast('This saved item is already in the quotation. Add it manually if needed.');
+      }
       quotationLines.push({ id: item.id, name: item.name, unit: item.unit, qty: qty, unit_cost: Number(item.unit_cost) });
       renderQuotationLines();
+      refreshQuoteItemOptions();
       updateQuotationTotals();
     }
     function addCustomQuotationLine() {
@@ -2080,6 +2089,7 @@
     function removeQuotationLine(index) {
       quotationLines.splice(index, 1);
       renderQuotationLines();
+      refreshQuoteItemOptions();
       updateQuotationTotals();
     }
     function renderQuotationLines() {
