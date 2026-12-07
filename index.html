@@ -2173,13 +2173,32 @@
       const lines = Array.isArray(q.line_items) ? q.line_items : [];
       const base = Number(q.subtotal || 0);
       const factor = base > 0 ? Number(q.total || 0) / base : 1;
-      const rows = lines.map(function(line) {
-        const amount = Number(line.qty || 0) * Number(line.unit_cost || 0) * factor;
-        return '<tr><td>' + escapeHtml(line.name) + '</td><td>' + Number(line.qty || 0) + '</td><td>' + escapeHtml(line.unit || '—') + '</td><td>' + moneyPKR(amount) + '</td></tr>';
-      });
-      if (Number(q.labour_cost || 0) > 0) rows.push('<tr><td>Installation / labour</td><td>1</td><td>Job</td><td>' + moneyPKR(Number(q.labour_cost) * factor) + '</td></tr>');
-      if (Number(q.transport_cost || 0) > 0) rows.push('<tr><td>Transport</td><td>1</td><td>Trip</td><td>' + moneyPKR(Number(q.transport_cost) * factor) + '</td></tr>');
-      const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:14px Arial,sans-serif;color:#172033;margin:36px}h1{margin:0;color:#152b49;font-size:26px}h2{margin:4px 0 0;color:#34445c;font-size:18px}small{color:#596579}.meta{margin:24px 0;line-height:1.8}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:12px;border:1px solid #ccd3dd;text-align:left}th{background:#eef2f7}.total{text-align:right;font-size:22px;font-weight:bold;margin-top:24px}.note{margin-top:24px;white-space:pre-wrap}@media print{button{display:none}}</style></head><body><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2 style="margin-top:22px">Quotation</h2><div class="meta"><b>Quotation:</b> ' + escapeHtml(q.quote_no) + '<br><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '<br><b>Client:</b> ' + escapeHtml(q.customer_name) + '<br><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '<br><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '<br><b>Service:</b> ' + escapeHtml(q.service) + '</div><table><thead><tr><th>Description</th><th>Quantity</th><th>Unit</th><th>Amount</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Total: ' + moneyPKR(q.total) + '</div><div class="note">' + escapeHtml(q.notes || '') + '</div><p style="margin-top:36px">Thank you for considering our services.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>';
+      function displayUnit(line) {
+        const entered = String(line.unit || '').trim();
+        if (entered && entered !== '1') return entered;
+        const name = String(line.name || '').toLowerCase();
+        if (name.includes('wire') || name.includes('cable')) return 'meter';
+        if (name.includes('installation') || name.includes('per cam')) return 'camera';
+        if (name.includes('transport')) return 'trip';
+        if (name.includes('misc')) return 'lot';
+        return 'piece';
+      }
+      function itemRow(line, index) {
+        const qty = Number(line.qty || 0);
+        const rate = Number(line.unit_cost || 0) * factor;
+        const amount = qty * rate;
+        return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(line.name) + '</td><td class="number">' + qty + '</td><td>' + escapeHtml(displayUnit(line)) + '</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(amount) + '</td></tr>';
+      }
+      const rows = lines.map(itemRow);
+      if (Number(q.labour_cost || 0) > 0) {
+        const rate = Number(q.labour_cost) * factor;
+        rows.push('<tr><td>' + (rows.length + 1) + '</td><td>Additional labour</td><td class="number">1</td><td>Job</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(rate) + '</td></tr>');
+      }
+      if (Number(q.transport_cost || 0) > 0) {
+        const rate = Number(q.transport_cost) * factor;
+        rows.push('<tr><td>' + (rows.length + 1) + '</td><td>Transport</td><td class="number">1</td><td>Trip</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(rate) + '</td></tr>');
+      }
+      const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:13px Arial,sans-serif;color:#172033;margin:32px}h1{margin:0;color:#152b49;font-size:25px}h2{margin:4px 0 0;color:#34445c;font-size:17px}small{color:#596579}.meta{margin:22px 0;line-height:1.8}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:auto}th,td{padding:9px 8px;border:1px solid #ccd3dd;text-align:left}th{background:#eaf0f6;color:#152b49}.number{text-align:right;white-space:nowrap}.total{text-align:right;font-size:21px;font-weight:bold;margin-top:22px;color:#152b49}.note{margin-top:20px;white-space:pre-wrap}@media print{button{display:none}body{margin:18mm}}</style></head><body><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2 style="margin-top:22px">Quotation</h2><div class="meta meta-grid"><div><b>Quotation No:</b> ' + escapeHtml(q.quote_no) + '</div><div><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '</div><div><b>Client:</b> ' + escapeHtml(q.customer_name) + '</div><div><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '</div><div><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '</div><div><b>Service:</b> ' + escapeHtml(q.service) + '</div></div><table><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price (PKR)</th><th>Line Total (PKR)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Grand Total: ' + moneyPKR(q.total) + '</div>' + (q.notes ? '<div class="note"><b>Notes:</b> ' + escapeHtml(q.notes) + '</div>' : '') + '<p style="margin-top:32px">Thank you for considering our services.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>';
       const win = window.open('', '_blank');
       if (!win) return showToast('Allow pop-ups to print the quotation.');
       win.document.open(); win.document.write(doc); win.document.close();
