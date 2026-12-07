@@ -877,6 +877,11 @@
 
       <!-- Authenticated Administrator Workspace -->
       <div id="admin-dashboard-panel" class="hidden space-y-8">
+        <div id="admin-dashboard-navigation" class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4">
+          <h4 class="text-lg font-extrabold text-gold-400">Admin Dashboard</h4>
+          <p class="text-xs text-slate-400 mt-1 mb-3">Choose a workspace to continue.</p>
+          <button type="button" onclick="openQuotationPage()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 font-extrabold text-sm">Open Quotation Workspace →</button>
+        </div>
         <!-- Pending Reviews Queue -->
         <div>
           <div class="flex items-center justify-between mb-3">
@@ -896,7 +901,12 @@
 
 
         <!-- Admin-only Quotation Manager -->
-        <section class="border-t border-gold-500/25 pt-6 space-y-6">
+        <section id="quotation-workspace-page" class="hidden border-t border-gold-500/25 pt-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h4 class="text-lg font-extrabold text-gold-400">Quotation Workspace</h4>
+            <p class="text-xs text-slate-400 mt-1">Create and manage detailed customer quotations.</p></div>
+            <button type="button" onclick="closeQuotationPage()" class="px-4 py-2 rounded-xl bg-navy-700 border border-gold-500/30 text-white text-sm">← Back to Admin Dashboard</button>
+          </div>
           <div>
             <h4 class="text-lg font-extrabold text-gold-400">Quotation Manager</h4>
             <p class="text-xs text-slate-400 mt-1">Private workspace: manage your own PKR rates and prepare client quotations.</p>
@@ -1928,6 +1938,32 @@
     // ADMIN QUOTATION MANAGER
     // =========================================================================
     let quotationCatalog = [];
+    function setAdminDashboardView(showQuotation) {
+      const panel = document.getElementById('admin-dashboard-panel');
+      const page = document.getElementById('quotation-workspace-page');
+      if (!panel || !page) return;
+      Array.from(panel.children).forEach(function(child) {
+        if (child.id === 'quotation-workspace-page') {
+          child.classList.toggle('hidden', !showQuotation);
+        } else if (child.id === 'admin-dashboard-navigation') {
+          child.classList.toggle('hidden', showQuotation);
+        } else {
+          child.classList.toggle('hidden', showQuotation);
+        }
+      });
+      if (showQuotation && isVerifiedAdmin()) loadQuotationData();
+      const scroller = document.querySelector('#admin-modal > div');
+      if (scroller) scroller.scrollTop = 0;
+    }
+    function openQuotationPage() {
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      setAdminDashboardView(true);
+    }
+    function closeQuotationPage() {
+      setAdminDashboardView(false);
+      loadPendingReviews();
+    }
+
     let quotationLines = [];
 
     function isVerifiedAdmin() {
