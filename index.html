@@ -931,6 +931,16 @@
                 <input id="q-qty" type="number" min="0.01" step="0.01" value="1" aria-label="Quantity" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
                 <button type="button" onclick="addQuotationLine()" class="px-4 py-2.5 rounded-xl bg-navy-700 border border-gold-500/30 text-gold-200 font-bold text-sm">Add item</button>
               </div>
+              <div class="rounded-xl border border-gold-500/20 bg-navy-950/60 p-3 space-y-2">
+                <p class="text-xs font-semibold text-gold-300">Or add any item manually</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <input id="q-custom-name" maxlength="100" placeholder="Item name (e.g. DVR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <input id="q-custom-unit" maxlength="30" placeholder="Unit (piece, metre)" value="piece" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <input id="q-custom-qty" type="number" min="0.01" step="0.01" value="1" placeholder="Quantity" aria-label="Custom item quantity" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <input id="q-custom-price" type="number" min="0" step="0.01" placeholder="Price per unit (PKR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <button type="button" onclick="addCustomQuotationLine()" class="col-span-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-sm">Add custom item</button>
+                </div>
+              </div>
               <div id="quotation-lines" class="space-y-2"><p class="text-xs text-slate-400">No items added yet.</p></div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="text-xs text-slate-300">Labour cost (PKR)<input id="q-labour" type="number" min="0" step="0.01" value="0" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
@@ -2015,6 +2025,22 @@
       renderQuotationLines();
       updateQuotationTotals();
     }
+    function addCustomQuotationLine() {
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      const name = document.getElementById('q-custom-name').value.trim();
+      const unit = document.getElementById('q-custom-unit').value.trim() || 'piece';
+      const qty = Number(document.getElementById('q-custom-qty').value);
+      const unitCost = Number(document.getElementById('q-custom-price').value);
+      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unitCost) || unitCost < 0) {
+        return showToast('Enter an item name, valid quantity and unit price.');
+      }
+      quotationLines.push({ id: null, name: name, unit: unit, qty: qty, unit_cost: unitCost });
+      document.getElementById('q-custom-name').value = '';
+      document.getElementById('q-custom-price').value = '';
+      document.getElementById('q-custom-qty').value = '1';
+      renderQuotationLines();
+      updateQuotationTotals();
+    }
     function removeQuotationLine(index) {
       quotationLines.splice(index, 1);
       renderQuotationLines();
@@ -2025,7 +2051,7 @@
       if (!box) return;
       if (!quotationLines.length) { box.innerHTML = '<p class="text-xs text-slate-400">No items added yet.</p>'; return; }
       box.innerHTML = quotationLines.map(function(line, index) {
-        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';
+        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + ' × ' + moneyPKR(line.unit_cost) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';
       }).join('');
     }
     function getQuotationTotals() {
