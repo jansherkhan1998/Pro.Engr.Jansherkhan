@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://prof-engineering-solutions.netlify.app/sitemap.xml
+Sitemap: https://pro-engr-jansherkhan.ijansherkhan.workers.dev/sitemap.xml
+
+# Hosted on Cloudflare Workers
