@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">JSK Professional Engineering Solutions</title><desc id="desc">Navy and gold engineering shield with initials JSK, solar rays, camera lens and security fence motif.</desc>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F9DC8B"/><stop offset=".55" stop-color="#D4AF37"/><stop offset="1" stop-color="#B59024"/></linearGradient></defs>
+<path d="M256 24 438 88v143c0 119-75 205-182 257C149 436 74 350 74 231V88z" fill="#0B192C" stroke="url(#gold)" stroke-width="18"/>
+<path d="M256 54 408 108v122c0 101-61 175-152 222-91-47-152-121-152-222V108z" fill="none" stroke="#D4AF37" stroke-width="4"/>
+<g fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+<path d="M256 96v26m-31-18 9 23m53-23-9 23"/>
+<path d="M128 306h256M148 278v57m34-57v57m34-57v57m80-57v57m34-57v57m34-57v57"/>
+<circle cx="256" cy="208" r="53"/><circle cx="256" cy="208" r="30"/><path d="m300 250 31 31"/>
+</g>
+<text x="256" y="245" text-anchor="middle" font-family="Arial,sans-serif" font-size="66" font-weight="800" fill="#F9DC8B" letter-spacing="-5">JSK</text>
+<path d="M172 372h168" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+<text x="256" y="408" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#F9DC8B" letter-spacing="2">ENGINEERING</text>
+</svg>
