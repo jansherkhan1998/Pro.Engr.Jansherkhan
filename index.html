@@ -297,8 +297,7 @@
   <section id="about" class="py-16 sm:py-20 bg-navy-900/70 border-b border-gold-500/20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-3xl mx-auto text-center mb-10">
-        <span class="text-gold-400 font-bold text-xs sm:text-sm uppercase tracking-widest" data-i18n="aboutEyebrow">About the Engineer</span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2" data-i18n="aboutTitle">Practical Engineering Solutions, Built Around Your Needs</h2>
+        <span class="text-gold-400 font-bold text-xs sm:text-sm uppercase tracking-widest" data-i18n="aboutEyebrow">About the Engineer</span>        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2" data-i18n="aboutTitle">Practical Engineering Solutions, Built Around Your Needs</h2>
         <p class="text-slate-300 text-sm sm:text-base mt-4 leading-relaxed" data-i18n="aboutDesc">Engr. Jan Sher Khan provides security and solar engineering services for homes, businesses and industrial sites across Khyber Pakhtunkhwa.</p>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -597,8 +596,7 @@
                 </div>
                 <div>
                   <label for="reviewer-city" class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="labelClientCity">City / Area in KPK *</label>
-                  <input
-                    id="reviewer-city"
+                  <input                    id="reviewer-city"
                     type="text"
                     required
                     placeholder="e.g. Hayatabad, Peshawar"
@@ -899,7 +897,6 @@
           </div>
         </div>
 
-
         <!-- Admin-only Quotation Manager -->
         <section id="quotation-workspace-page" class="hidden border-t border-gold-500/25 pt-6 space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1197,8 +1194,7 @@
         aboutPoint1Title: 'Understand the requirement',
         aboutPoint1Desc: 'Start with a discussion and site assessment to understand your property, power needs and security concerns.',
         aboutPoint2Title: 'Plan the right solution',
-        aboutPoint2Desc: 'Recommend a suitable system and explain the proposed work before installation.',
-        aboutPoint3Title: 'Install with care',
+        aboutPoint2Desc: 'Recommend a suitable system and explain the proposed work before installation.',        aboutPoint3Title: 'Install with care',
         aboutPoint3Desc: 'Focus on safe installation, neat workmanship and dependable support after the work.',
         servicesEyebrow: 'Core Engineering Expertise',
         servicesTitle: 'Turnkey Security & Solar Engineering Across KPK',
@@ -1497,8 +1493,7 @@
       reviewsState = (revData || []).map((r) => ({
         id: r.id,
         name: r.name,
-        city: r.city,
-        service: r.service,
+        city: r.city,        service: r.service,
         rating: r.rating,
         comment: r.comment,
         date: 'Approved Client'
@@ -1797,8 +1792,7 @@
     }
 
     async function handleReviewSubmit(e) {
-      e.preventDefault();
-      const name = document.getElementById('reviewer-name').value.trim();
+      e.preventDefault();      const name = document.getElementById('reviewer-name').value.trim();
       const city = document.getElementById('reviewer-city').value.trim();
       const service = document.getElementById('reviewer-service').value;
       const rating = Number(document.getElementById('review-rating-value').value || 5);
@@ -2097,8 +2091,7 @@
       if (!box) return;
       if (!quotationLines.length) { box.innerHTML = '<p class="text-xs text-slate-400">No items added yet.</p>'; return; }
       box.innerHTML = quotationLines.map(function(line, index) {
-        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + ' × ' + moneyPKR(line.unit_cost) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';
-      }).join('');
+        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + ' × ' + moneyPKR(line.unit_cost) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';      }).join('');
     }
     function getQuotationTotals() {
       const material = quotationLines.reduce(function(sum, line) { return sum + line.qty * line.unit_cost; }, 0);
@@ -2198,7 +2191,7 @@
         const rate = Number(q.transport_cost) * factor;
         rows.push('<tr><td>' + (rows.length + 1) + '</td><td>Transport</td><td class="number">1</td><td>Trip</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(rate) + '</td></tr>');
       }
-      const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:13px Arial,sans-serif;color:#172033;margin:32px}h1{margin:0;color:#152b49;font-size:25px}h2{margin:4px 0 0;color:#34445c;font-size:17px}small{color:#596579}.meta{margin:22px 0;line-height:1.8}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:auto}th,td{padding:9px 8px;border:1px solid #ccd3dd;text-align:left}th{background:#eaf0f6;color:#152b49}.number{text-align:right;white-space:nowrap}.total{text-align:right;font-size:21px;font-weight:bold;margin-top:22px;color:#152b49}.note{margin-top:20px;white-space:pre-wrap}@media print{button{display:none}body{margin:18mm}}</style></head><body><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2 style="margin-top:22px">Quotation</h2><div class="meta meta-grid"><div><b>Quotation No:</b> ' + escapeHtml(q.quote_no) + '</div><div><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '</div><div><b>Client:</b> ' + escapeHtml(q.customer_name) + '</div><div><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '</div><div><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '</div><div><b>Service:</b> ' + escapeHtml(q.service) + '</div></div><table><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price (PKR)</th><th>Line Total (PKR)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Grand Total: ' + moneyPKR(q.total) + '</div>' + (q.notes ? '<div class="note"><b>Notes:</b> ' + escapeHtml(q.notes) + '</div>' : '') + '<p style="margin-top:32px">Thank you for considering our services.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>';
+      const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:13px Arial,sans-serif;color:#172033;margin:32px;position:relative}h1{margin:0;color:#152b49;font-size:25px}h2{margin:4px 0 0;color:#34445c;font-size:17px}small{color:#596579}.meta{margin:22px 0;line-height:1.8}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:auto}th,td{padding:9px 8px;border:1px solid #ccd3dd;text-align:left}th{background:#eaf0f6;color:#152b49}.number{text-align:right;white-space:nowrap}.total{text-align:right;font-size:21px;font-weight:bold;margin-top:22px;color:#152b49}.note{margin-top:20px;white-space:pre-wrap}.receipt-watermark{position:fixed;left:50%;top:50%;width:270px;height:270px;object-fit:contain;transform:translate(-50%,-50%);opacity:.075;z-index:-1;pointer-events:none}.computerized-note{margin-top:28px;padding-top:12px;border-top:1px solid #ccd3dd;text-align:center;color:#596579;font-size:11px;font-weight:600}@media print{button{display:none}body{margin:18mm}}</style></head><body><img class="receipt-watermark" src="assets/jsk-logo.svg" alt="JSK logo watermark"><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2 style="margin-top:22px">Quotation</h2><div class="meta meta-grid"><div><b>Quotation No:</b> ' + escapeHtml(q.quote_no) + '</div><div><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '</div><div><b>Client:</b> ' + escapeHtml(q.customer_name) + '</div><div><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '</div><div><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '</div><div><b>Service:</b> ' + escapeHtml(q.service) + '</div></div><table><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price (PKR)</th><th>Line Total (PKR)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Grand Total: ' + moneyPKR(q.total) + '</div>' + (q.notes ? '<div class="note"><b>Notes:</b> ' + escapeHtml(q.notes) + '</div>' : '') + '<p style="margin-top:32px">Thank you for considering our services.</p><div class="computerized-note">This is a computer-generated quotation/receipt and does not require a handwritten signature.</div><button onclick="window.print()">Print / Save as PDF</button></body></html>';
       const win = window.open('', '_blank');
       if (!win) return showToast('Allow pop-ups to print the quotation.');
       win.document.open(); win.document.write(doc); win.document.close();
