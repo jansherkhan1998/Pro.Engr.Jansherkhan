@@ -985,12 +985,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">Category *</label>
-                <select id="proj-category" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm">
-                  <option value="Solar Power Plants">Solar Power Plants</option>
-                  <option value="CCTV Security">CCTV Security</option>
-                  <option value="Electric Fencing">Electric Fencing</option>
-                </select>
+                <label class="block text-xs font-bold text-slate-300 mb-2">Project Services * <span class="font-normal text-slate-400">(select all that apply)</span></label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl bg-navy-900 border border-gold-500/30 p-3">
+                  <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" name="proj-category" value="Solar Power Plants" class="accent-yellow-500"> Solar Power</label>
+                  <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" name="proj-category" value="CCTV Security" class="accent-yellow-500"> CCTV Security</label>
+                  <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" name="proj-category" value="Electric Fencing" class="accent-yellow-500"> Electric Fencing</label>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Choose more than one for a combined project.</p>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-300 mb-1">Location (KPK) *</label>
@@ -1000,12 +1001,12 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">System Capacity / Spec *</label>
-                <input id="proj-capacity" type="text" required placeholder="e.g. 20kW + Lithium Bank" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm" />
+                <label class="block text-xs font-bold text-slate-300 mb-1">System Capacity / Key Specifications *</label>
+                <input id="proj-capacity" type="text" required placeholder="e.g. 20kW solar + 16 cameras + 500m fencing" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">Result / Savings *</label>
-                <input id="proj-metric" type="text" required placeholder="e.g. 82% Bill Reduction" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm" />
+                <label class="block text-xs font-bold text-slate-300 mb-1">Key Result / Outcome *</label>
+                <input id="proj-metric" type="text" required placeholder="e.g. 82% bill reduction / 24 cameras installed / 500m secured" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm" />
               </div>
             </div>
 
@@ -1016,7 +1017,7 @@
 
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Technical Summary *</label>
-              <textarea id="proj-summary" rows="3" required placeholder="Brief description of installation, panels/cameras used, and handover testing..." class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm"></textarea>
+              <textarea id="proj-summary" rows="3" required placeholder="Describe the work completed, equipment installed, testing, and client handover..." class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-gold-500/30 text-white text-sm"></textarea>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">
@@ -1636,7 +1637,7 @@
 
       const filtered = currentFilter === 'All'
         ? projectsState
-        : projectsState.filter((p) => p.category === currentFilter);
+        : projectsState.filter((p) => String(p.category || '').split(/\\s*,\\s*/).includes(currentFilter));
 
       grid.innerHTML = filtered.map((proj) => {
         const displayTitle = currentLang === 'ur' && proj.titleUr ? proj.titleUr : proj.title;
@@ -1847,7 +1848,12 @@
       }
 
       const title = document.getElementById('proj-title').value.trim();
-      const category = document.getElementById('proj-category').value;
+      const categories = Array.from(document.querySelectorAll('input[name="proj-category"]:checked')).map((input) => input.value);
+      if (!categories.length) {
+        showToast('Please select at least one project service.');
+        return;
+      }
+      const category = categories.join(', ');
       const location = document.getElementById('proj-location').value.trim();
       const capacity = document.getElementById('proj-capacity').value.trim();
       const metric = document.getElementById('proj-metric').value.trim();
