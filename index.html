@@ -1637,7 +1637,7 @@
 
       const filtered = currentFilter === 'All'
         ? projectsState
-        : projectsState.filter((p) => String(p.category || '').split(/\\s*,\\s*/).includes(currentFilter));
+        : projectsState.filter((p) => String(p.category || '').split(/\s*,\s*/).includes(currentFilter));
 
       grid.innerHTML = filtered.map((proj) => {
         const displayTitle = currentLang === 'ur' && proj.titleUr ? proj.titleUr : proj.title;
@@ -1654,7 +1654,7 @@
                 />
                 <div class="absolute inset-0 bg-gradient-to-t from-navy-900 via-transparent to-transparent"></div>
                 <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 border border-gold-400/40 text-gold-300 text-xs font-bold">
-                  ${escapeHtml(proj.category)}
+                  ${escapeHtml(String(proj.category || '').replace(/,\s*/g, ' + '))}
                 </span>
                 <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-navy-950/90 text-xs text-slate-200">
                   📍 ${escapeHtml(proj.location)}
