@@ -1921,17 +1921,20 @@
           if (sessionError) throw sessionError;
           const token = sessionData?.session?.access_token;
           if (!token) throw new Error('Your admin session has expired. Please sign in again.');
+          const resourceType = isVideo ? 'video' : 'image';
           const signResponse = await fetch('https://jsk-cloudinary-sign.ijansherkhan.workers.dev/api/cloudinary-sign', {
-            method: 'POST', headers: { Authorization: 'Bearer ' + token }
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ resource_type: resourceType })
           });
           const signed = await signResponse.json();
           if (!signResponse.ok) throw new Error(signed.error || 'Could not prepare secure media upload.');
-          const resourceType = isVideo ? 'video' : 'image';
           const formData = new FormData();
           formData.append('file', file);
           formData.append('api_key', signed.api_key);
           formData.append('timestamp', String(signed.timestamp));
           formData.append('folder', signed.folder);
+          formData.append('transformation', signed.transformation);
           formData.append('signature', signed.signature);
           const uploadResponse = await fetch('https://api.cloudinary.com/v1_1/wp5or5gc/' + resourceType + '/upload', { method: 'POST', body: formData });
           const uploaded = await uploadResponse.json();
