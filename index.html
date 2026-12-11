@@ -33,6 +33,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client (Ready for your Supabase URL & Anon Key) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
   <!-- Google Fonts: Inter for English, Noto Nastaliq Urdu & Noto Sans Arabic for crisp Urdu rendering -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1647,11 +1648,11 @@
         const firstMedia = mediaItems[0];
         const imgSrc = proj.imageUrl || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80';
         const coverMarkup = firstMedia && firstMedia.type === 'video'
-          ? '<video src="' + escapeHtml(firstMedia.url) + '" class="w-full h-full object-cover" controls playsinline preload="metadata" aria-label="' + escapeHtml(displayTitle) + ' project video"></video>'
-          : '<img src="' + escapeHtml(firstMedia ? firstMedia.url : imgSrc) + '" alt="' + escapeHtml(displayTitle) + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />';
+          ? '<video src="' + escapeHtml(optimizedProjectMediaUrl(firstMedia.url, 'video')) + '" class="w-full h-full object-cover" controls playsinline preload="metadata" aria-label="' + escapeHtml(displayTitle) + ' project video"></video>'
+          : '<img src="' + escapeHtml(firstMedia ? optimizedProjectMediaUrl(firstMedia.url, 'image') : imgSrc) + '" alt="' + escapeHtml(displayTitle) + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />';
         const galleryMarkup = mediaItems.length > 1
           ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">' + mediaItems.slice(1).map(item => item.type === 'video'
-            ? '<video src="' + escapeHtml(item.url) + '" class="w-full aspect-video rounded-lg object-cover bg-navy-950" controls playsinline preload="metadata"></video>'
+            ? '<video src="' + escapeHtml(optimizedProjectMediaUrl(item.url, 'video')) + '" class="w-full aspect-video rounded-lg object-cover bg-navy-950" controls playsinline preload="metadata"></video>'
             : '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(displayTitle) + ' project photo" class="w-full aspect-video rounded-lg object-cover" loading="lazy"></a>'
           ).join('') + '</div>' : '';
         return `
@@ -1847,6 +1848,33 @@
       }
     }
 
+    // Compress still photos on the device before sending them to Cloudinary.
+    // Animated GIFs are kept unchanged so their animation is not lost.
+    async function prepareProjectMedia(file, onProgress) {
+      if (file.type === 'image/gif' || !file.type.startsWith('image/')) return file;
+      if (typeof window.imageCompression !== 'function') {
+        throw new Error('Photo compression could not load. Please check your internet connection and try again.');
+      }
+      const compressed = await window.imageCompression(file, {
+        maxSizeMB: 1.5,
+        maxWidthOrHeight: 1920,
+        useWebWorker: true,
+        fileType: 'image/webp',
+        initialQuality: 0.88,
+        onProgress: onProgress
+      });
+      const baseName = file.name.replace(/\\.[^.]+$/, '');
+      return new File([compressed], baseName + '.webp', { type: 'image/webp', lastModified: Date.now() });
+    }
+
+    // Cloudinary delivery optimization reduces visitor bandwidth; original video
+    // files remain stored unchanged until a safe video-transcoding workflow is added.
+    function optimizedProjectMediaUrl(url, type) {
+      if (!url || !url.includes('/upload/')) return url;
+      const transform = type === 'video' ? 'q_auto' : 'f_auto,q_auto';
+      return url.replace('/upload/', '/upload/' + transform + '/');
+    }
+
     async function handleAddProject(e) {
       e.preventDefault();
       if (currentAdminSession?.user?.id !== ADMIN_USER_ID) {
@@ -1880,7 +1908,15 @@
       btn.textContent = 'Uploading media...';
       const uploadedMedia = [];
       try {
-        for (const file of files) {
+        for (const originalFile of files) {
+          const isVideo = videoTypes.includes(originalFile.type);
+          let file = originalFile;
+          if (!isVideo && originalFile.type !== 'image/gif') {
+            btn.textContent = 'Compressing photo ' + (uploadedMedia.length + 1) + ' of ' + files.length + '...';
+            file = await prepareProjectMedia(originalFile, function(progress) {
+              btn.textContent = 'Compressing photo: ' + Math.round(progress) + '%';
+            });
+          }
           const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
           if (sessionError) throw sessionError;
           const token = sessionData?.session?.access_token;
@@ -1890,7 +1926,6 @@
           });
           const signed = await signResponse.json();
           if (!signResponse.ok) throw new Error(signed.error || 'Could not prepare secure media upload.');
-          const isVideo = videoTypes.includes(file.type);
           const resourceType = isVideo ? 'video' : 'image';
           const formData = new FormData();
           formData.append('file', file);
