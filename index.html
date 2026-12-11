@@ -977,7 +977,7 @@
 
         <!-- Add Completed Project Form (Authenticated via Supabase session) -->
         <div class="border-t border-gold-500/25 pt-6">
-          <h4 class="text-lg font-extrabold text-gold-400 mb-4" data-i18n="modalAddProjectTitle">Add Completed Project</h4>
+          <h4 id="project-form-heading" class="text-lg font-extrabold text-gold-400 mb-4" data-i18n="modalAddProjectTitle">Add Completed Project</h4>
           <form id="add-project-form" onsubmit="handleAddProject(event)" class="space-y-4">
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Project Title *</label>
@@ -1015,6 +1015,8 @@
               <label class="block text-xs font-bold text-slate-300 mb-1">Project Photos & Videos (Optional)</label>
               <input id="proj-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple class="w-full px-3.5 py-2 rounded-xl bg-navy-900 border border-gold-500/30 text-slate-300 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-gold-500 file:text-navy-950 file:font-bold" />
               <p class="text-xs text-slate-400 mt-1">Select up to 10 photos/videos combined. Photos: max 10 MB each. Videos: max 100 MB each. Supported: JPG, PNG, WebP, GIF, MP4, WebM and MOV.</p>
+              <div id="project-existing-media" class="hidden rounded-xl border border-gold-500/25 bg-navy-950 p-3 space-y-2"></div>
+              <p id="project-edit-hint" class="hidden text-xs text-amber-200">Keep checked files, untick any media you want removed, and select new files to add.</p>
             </div>
 
             <div>
@@ -1033,6 +1035,14 @@
           </form>
         </div>
       </div>
+    </div>
+  </div>
+
+
+  <div id="project-viewer-modal" class="hidden fixed inset-0 z-[70] bg-black/90 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this)closeProjectViewer()">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl border border-gold-500/40 bg-navy-900 p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4"><h3 id="project-viewer-title" class="text-xl font-extrabold text-gold-300">Project details</h3><button type="button" onclick="closeProjectViewer()" class="px-3 py-2 rounded-lg bg-navy-700 text-white font-bold">Close ✕</button></div>
+      <div id="project-viewer-content"></div>
     </div>
   </div>
 
@@ -1598,24 +1608,17 @@
             .select('*')
             .order('created_at', { ascending: false });
 
-          if (!projErr && projData && projData.length > 0) {
-            projectsState = [
-              ...projData.map((p) => ({
-                id: p.id,
-                title: p.title,
-                category: p.category,
-                location: p.location,
-                capacity: p.capacity,
-                metric: p.metric,
-                rating: 5.0,
-                badge: 'Verified Handover',
-                imageUrl: (Array.isArray(p.image_urls) && p.image_urls[0]) || p.image_url || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
-                imageUrls: Array.isArray(p.image_urls) ? p.image_urls.map(item => typeof item === 'string' ? { url: item, type: 'image' } : item).filter(item => item && item.url) : (p.image_url ? [{ url: p.image_url, type: 'image' }] : []),
-                summary: p.summary
-              })),
-              ...DEFAULT_PROJECTS
-            ];
-          }
+          if (projErr) throw projErr;
+          projectsState = [
+            ...(projData || []).map((p) => ({
+              id: p.id, title: p.title, category: p.category, location: p.location,
+              capacity: p.capacity, metric: p.metric, rating: 5.0, badge: 'Verified Handover',
+              imageUrl: (Array.isArray(p.image_urls) && (p.image_urls.find(x => (typeof x === 'string' ? 'image' : x.type) === 'image')?.url || p.image_urls.find(x => typeof x === 'string'))) || p.image_url || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
+              imageUrls: Array.isArray(p.image_urls) ? p.image_urls.map(item => typeof item === 'string' ? { url: item, type: 'image' } : item).filter(item => item && item.url) : (p.image_url ? [{ url: p.image_url, type: 'image' }] : []),
+              summary: p.summary
+            })),
+            ...DEFAULT_PROJECTS
+          ];
         } catch (err) {
           console.warn('Supabase fetch fallback:', err);
         }
@@ -1637,81 +1640,52 @@
     function renderProjects() {
       const grid = document.getElementById('projects-grid');
       if (!grid) return;
-
-      const filtered = currentFilter === 'All'
-        ? projectsState
-        : projectsState.filter((p) => String(p.category || '').split(/\s*,\s*/).includes(currentFilter));
-
+      const filtered = currentFilter === 'All' ? projectsState :
+        projectsState.filter((p) => String(p.category || '').split(/\\s*,\\s*/).includes(currentFilter));
       grid.innerHTML = filtered.map((proj) => {
         const displayTitle = currentLang === 'ur' && proj.titleUr ? proj.titleUr : proj.title;
         const mediaItems = Array.isArray(proj.imageUrls) ? proj.imageUrls.map(item => typeof item === 'string' ? { url: item, type: 'image' } : item).filter(item => item && item.url) : [];
         const firstMedia = mediaItems[0];
-        const imgSrc = proj.imageUrl || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80';
-        const coverMarkup = firstMedia && firstMedia.type === 'video'
-          ? '<video src="' + escapeHtml(optimizedProjectMediaUrl(firstMedia.url, 'video')) + '" class="w-full h-full object-cover" controls playsinline preload="metadata" aria-label="' + escapeHtml(displayTitle) + ' project video"></video>'
-          : '<img src="' + escapeHtml(firstMedia ? optimizedProjectMediaUrl(firstMedia.url, 'image') : imgSrc) + '" alt="' + escapeHtml(displayTitle) + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />';
-        const galleryMarkup = mediaItems.length > 1
-          ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">' + mediaItems.slice(1).map(item => item.type === 'video'
-            ? '<video src="' + escapeHtml(optimizedProjectMediaUrl(item.url, 'video')) + '" class="w-full aspect-video rounded-lg object-cover bg-navy-950" controls playsinline preload="metadata"></video>'
-            : '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(displayTitle) + ' project photo" class="w-full aspect-video rounded-lg object-cover" loading="lazy"></a>'
-          ).join('') + '</div>' : '';
-        return `
-          <article class="bg-navy-800/95 border border-gold-500/30 hover:border-gold-400 rounded-3xl overflow-hidden flex flex-col justify-between transition-all shadow-xl group">
-            <div>
-              <div class="relative h-48 overflow-hidden bg-navy-950 border-b border-gold-500/20">
-                ${coverMarkup}
-                <div class="absolute inset-0 bg-gradient-to-t from-navy-900 via-transparent to-transparent"></div>
-                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 border border-gold-400/40 text-gold-300 text-xs font-bold">
-                  ${escapeHtml(String(proj.category || '').replace(/,\s*/g, ' + '))}
-                </span>
-                <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-navy-950/90 text-xs text-slate-200">
-                  📍 ${escapeHtml(proj.location)}
-                </span>
-              </div>
-
-              <div class="p-6 pb-2">
-                <h3 class="text-lg sm:text-xl font-extrabold text-white leading-snug mb-2">
-                  ${escapeHtml(displayTitle)}
-                </h3>
-
-                <p class="text-slate-300 text-sm leading-relaxed mb-4">
-                  ${escapeHtml(proj.summary)}
-                </p>
-                ${galleryMarkup}
-              </div>
-            </div>
-
-            <div class="px-6 pb-6">
-              <div class="grid grid-cols-3 gap-2 bg-navy-950/80 border border-gold-500/20 rounded-2xl p-3 mb-4 text-center">
-                <div>
-                  <div class="text-[11px] text-slate-400 uppercase">System Spec</div>
-                  <div class="text-xs sm:text-sm font-bold text-gold-400 mt-0.5 truncate">${escapeHtml(proj.capacity)}</div>
-                </div>
-                <div class="border-x border-gold-500/20 px-1">
-                  <div class="text-[11px] text-slate-400 uppercase">Performance</div>
-                  <div class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5 truncate">${escapeHtml(proj.metric)}</div>
-                </div>
-                <div>
-                  <div class="text-[11px] text-slate-400 uppercase">Rating</div>
-                  <div class="text-xs sm:text-sm font-bold text-gold-300 mt-0.5">${Number(proj.rating || 5).toFixed(1)} ★</div>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-400">✓ ${escapeHtml(proj.badge || 'Verified Handover')}</span>
-                <a
-                  href="https://wa.me/923335827731?text=${encodeURIComponent('Assalam-o-Alaikum Engr. Jan Sher Khan, I saw your project "' + proj.title + '" and want a similar quote.')}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-gold-400 hover:text-gold-300 font-bold"
-                >
-                  Request Similar Quote →
-                </a>
-              </div>
-            </div>
-          </article>
-        `;
+        const cover = firstMedia?.type === 'video'
+          ? '<div class="w-full h-full flex flex-col items-center justify-center text-gold-300 bg-navy-950"><span class="text-5xl">▶</span><span class="text-xs mt-2">Project video</span></div>'
+          : '<img src="' + escapeHtml(firstMedia ? optimizedProjectMediaUrl(firstMedia.url, 'image') : (proj.imageUrl || '')) + '" alt="' + escapeHtml(displayTitle) + '" class="w-full h-full object-cover" loading="lazy">';
+        const adminControls = isVerifiedAdmin() && proj.id && !String(proj.id).startsWith('proj-')
+          ? '<div class="flex gap-2 mt-3"><button type="button" onclick="editProject(\\'' + escapeHtml(String(proj.id)) + '\\')" class="flex-1 px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Edit project</button><button type="button" onclick="deleteProject(\\'' + escapeHtml(String(proj.id)) + '\\')" class="px-4 py-2 rounded-lg bg-rose-800 text-white text-xs font-bold">Delete</button></div>' : '';
+        return '<article class="bg-navy-800/95 border border-gold-500/30 hover:border-gold-400 rounded-3xl overflow-hidden flex flex-col shadow-xl">' +
+          '<button type="button" onclick="openProjectViewer(\\'' + escapeHtml(String(proj.id)) + '\\')" class="relative h-52 w-full overflow-hidden bg-navy-950 text-left">' +
+          cover + '<span class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-extrabold">View project & media ↗</span>' +
+          '<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 border border-gold-400/40 text-gold-300 text-xs font-bold">' + escapeHtml(String(proj.category || '').replace(/,\\s*/g, ' + ')) + '</span></button>' +
+          '<div class="p-6 flex-1"><h3 class="text-lg sm:text-xl font-extrabold text-white mb-2">' + escapeHtml(displayTitle) + '</h3>' +
+          '<p class="text-slate-300 text-sm leading-relaxed mb-3">' + escapeHtml(proj.summary || '') + '</p>' +
+          '<div class="text-xs text-slate-400 mb-3">📍 ' + escapeHtml(proj.location || '') + '</div>' +
+          '<div class="grid grid-cols-2 gap-2 bg-navy-950/80 border border-gold-500/20 rounded-xl p-3 text-center"><div><div class="text-[11px] text-slate-400">System specifications</div><div class="text-xs font-bold text-gold-400">' + escapeHtml(proj.capacity || '') + '</div></div><div><div class="text-[11px] text-slate-400">Key result</div><div class="text-xs font-bold text-emerald-400">' + escapeHtml(proj.metric || '') + '</div></div></div>' +
+          '<div class="mt-4 flex justify-between items-center text-xs"><span class="text-slate-400">✓ Verified Handover</span><a href="https://wa.me/923335827731?text=' + encodeURIComponent('Assalam-o-Alaikum Engr. Jan Sher Khan, I saw your project "' + proj.title + '" and want a similar quote.') + '" target="_blank" rel="noopener noreferrer" class="text-gold-400 font-bold">Request similar quote →</a></div>' +
+          adminControls + '</div></article>';
       }).join('');
+    }
+
+    function openProjectViewer(projectId) {
+      const project = projectsState.find(p => String(p.id) === String(projectId));
+      if (!project) return showToast('Project not found. Please refresh the page.');
+      const media = Array.isArray(project.imageUrls) ? project.imageUrls.map(item => typeof item === 'string' ? { url: item, type: 'image' } : item).filter(item => item && item.url) : [];
+      const modal = document.getElementById('project-viewer-modal');
+      const body = document.getElementById('project-viewer-content');
+      document.getElementById('project-viewer-title').textContent = project.title || 'Project details';
+      body.innerHTML = '<p class="text-slate-300 text-sm mb-4">' + escapeHtml(project.summary || '') + '</p>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' + (media.length ? media.map((item,index) =>
+          item.type === 'video'
+            ? '<div class="rounded-xl overflow-hidden bg-black"><video controls playsinline preload="metadata" class="w-full max-h-[65vh]" src="' + escapeHtml(optimizedProjectMediaUrl(item.url, 'video')) + '"></video><p class="text-xs text-slate-300 p-2">Video ' + (index+1) + '</p></div>'
+            : '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" class="block"><img src="' + escapeHtml(optimizedProjectMediaUrl(item.url, 'image')) + '" alt="Project photo ' + (index+1) + '" class="w-full max-h-[65vh] object-contain rounded-xl bg-navy-950"><span class="block text-xs text-gold-300 p-2">Open full-size photo ↗</span></a>'
+        ).join('') : '<p class="text-slate-400">No photos or videos have been added to this project yet.</p>') + '</div>';
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+    function closeProjectViewer() {
+      const modal = document.getElementById('project-viewer-modal');
+      if (!modal) return;
+      modal.querySelectorAll('video').forEach(v => v.pause());
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
     }
 
     function renderReviews() {
@@ -1875,126 +1849,155 @@
       return url.replace('/upload/', '/upload/' + transform + '/');
     }
 
-    async function handleAddProject(e) {
-      e.preventDefault();
-      if (currentAdminSession?.user?.id !== ADMIN_USER_ID) {
-        showToast('Please sign in as administrator first.');
-        toggleAdminModal(true);
-        return;
-      }
-      const title = document.getElementById('proj-title').value.trim();
-      const categories = Array.from(document.querySelectorAll('input[name="proj-category"]:checked')).map(input => input.value);
-      if (!categories.length) { showToast('Please select at least one project service.'); return; }
-      const category = categories.join(', ');
-      const location = document.getElementById('proj-location').value.trim();
-      const capacity = document.getElementById('proj-capacity').value.trim();
-      const metric = document.getElementById('proj-metric').value.trim();
-      const summary = document.getElementById('proj-summary').value.trim();
-      const files = Array.from(document.getElementById('proj-photo').files || []);
+    let editingProjectId = null;
+    function resetProjectEditor() {
+      editingProjectId = null;
+      const form = document.getElementById('add-project-form');
+      if (form) form.reset();
+      document.getElementById('project-form-heading').textContent = 'Add Completed Project';
+      document.getElementById('publish-project-btn').textContent = 'Publish Project';
+      document.getElementById('project-existing-media').classList.add('hidden');
+      document.getElementById('project-edit-hint').classList.add('hidden');
+      document.getElementById('project-existing-media').innerHTML = '';
+      document.getElementById('proj-photo').value = '';
+    }
+    function editProject(projectId) {
+      if (!isVerifiedAdmin()) return showToast('Administrator access required.');
+      const p = projectsState.find(row => String(row.id) === String(projectId));
+      if (!p) return showToast('Project not found. Refresh the page.');
+      editingProjectId = p.id;
+      document.getElementById('proj-title').value = p.title || '';
+      document.getElementById('proj-location').value = p.location || '';
+      document.getElementById('proj-capacity').value = p.capacity || '';
+      document.getElementById('proj-metric').value = p.metric || '';
+      document.getElementById('proj-summary').value = p.summary || '';
+      document.querySelectorAll('input[name="proj-category"]').forEach(input => {
+        input.checked = String(p.category || '').split(/\\s*,\\s*/).includes(input.value);
+      });
+      const media = Array.isArray(p.imageUrls) ? p.imageUrls.map(item => typeof item === 'string' ? {url:item,type:'image'} : item).filter(item => item && item.url) : [];
+      const box = document.getElementById('project-existing-media');
+      box.innerHTML = '<p class="text-sm font-bold text-gold-300">Existing project media — untick to remove</p>' +
+        (media.length ? media.map((item,index) => '<label class="flex items-center gap-3 text-xs text-slate-200"><input type="checkbox" class="existing-project-media accent-yellow-500" data-index="' + index + '" checked><span>' + (item.type === 'video' ? '🎬 Video ' : '🖼 Photo ') + (index+1) + '</span><a class="text-gold-300 underline" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">Preview</a></label>').join('') : '<p class="text-xs text-slate-400">No existing media.</p>');
+      box.classList.remove('hidden');
+      document.getElementById('project-edit-hint').classList.remove('hidden');
+      document.getElementById('project-form-heading').textContent = 'Edit Published Project';
+      document.getElementById('publish-project-btn').textContent = 'Save Project Changes';
+      document.getElementById('proj-photo').value = '';
+      toggleAdminModal(true);
+      document.getElementById('add-project-form').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    async function deleteProject(projectId) {
+      if (!isVerifiedAdmin() || !supabaseClient) return showToast('Administrator access required.');
+      const p = projectsState.find(row => String(row.id) === String(projectId));
+      if (!p || !confirm('Permanently delete "' + p.title + '" from your published projects?')) return;
+      const { error } = await supabaseClient.from('projects').delete().eq('id', projectId);
+      if (error) { console.error(error); return showToast('Could not delete this project. Check database permissions.'); }
+      projectsState = projectsState.filter(row => String(row.id) !== String(projectId));
+      renderProjects();
+      showToast('Project deleted.');
+    }
+    async function uploadProjectMediaFiles(files, btn) {
+      const uploadedMedia = [];
       const imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       const videoTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
       function mediaKind(file) {
-        const type = String(file.type || '').toLowerCase();
-        const name = String(file.name || '').toLowerCase();
+        const type = String(file.type || '').toLowerCase(), name = String(file.name || '').toLowerCase();
         if (videoTypes.includes(type) || (!type && /\\.(mp4|webm|mov)$/.test(name))) return 'video';
         if (imageTypes.includes(type) || (!type && /\\.(jpg|jpeg|png|webp|gif)$/.test(name))) return 'image';
         return null;
       }
-      if (files.length > 10) { showToast('Please select no more than 10 photos/videos combined.'); return; }
-      const invalidFile = files.find(file =>
-        !mediaKind(file) ||
-        (mediaKind(file) === 'image' && file.size > 10 * 1024 * 1024) ||
-        (mediaKind(file) === 'video' && file.size > 100 * 1024 * 1024)
-      );
-      if (invalidFile) {
-        showToast('Photos must be JPG, PNG, WebP or GIF (max 10 MB); videos must be MP4, WebM or MOV (max 100 MB).');
-        return;
+      for (const originalFile of files) {
+        const kind = mediaKind(originalFile), isVideo = kind === 'video';
+        let file = originalFile;
+        if (!isVideo && originalFile.type !== 'image/gif') {
+          btn.textContent = 'Compressing photo...';
+          file = await prepareProjectMedia(originalFile, progress => { btn.textContent = 'Compressing photo: ' + Math.round(progress) + '%'; });
+        }
+        const {data: sessionData, error: sessionError} = await supabaseClient.auth.getSession();
+        if (sessionError) throw new Error('Could not verify your admin session: ' + sessionError.message);
+        const token = sessionData?.session?.access_token;
+        if (!token) throw new Error('Your admin session has expired. Please sign in again.');
+        btn.textContent = 'Preparing secure ' + (isVideo ? 'video' : 'photo') + ' upload...';
+        let signResponse;
+        try {
+          signResponse = await fetch('https://jsk-cloudinary-sign.ijansherkhan.workers.dev/api/cloudinary-sign', {
+            method:'POST', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+            body:JSON.stringify({resource_type:kind})
+          });
+        } catch { throw new Error('Could not reach the secure upload service. Check your connection and try again.'); }
+        let signed;
+        try { signed = await signResponse.json(); } catch { throw new Error('The secure upload service returned an unreadable response.'); }
+        if (!signResponse.ok) throw new Error(signed.error || 'Secure upload setup failed (HTTP '+signResponse.status+').');
+        if (!signed.api_key || !signed.timestamp || !signed.folder || !signed.signature) throw new Error('The secure upload service returned incomplete details.');
+        const data = new FormData();
+        data.append('file',file,file.name || (isVideo?'project-video.mp4':'project-photo'));
+        data.append('api_key',signed.api_key); data.append('timestamp',String(signed.timestamp)); data.append('folder',signed.folder);
+        if (signed.transformation) data.append('transformation',signed.transformation);
+        data.append('signature',signed.signature);
+        btn.textContent = 'Uploading ' + (isVideo?'video':'photo') + ' ' + (uploadedMedia.length+1) + ' of ' + files.length + '...';
+        let response;
+        try { response = await fetch('https://api.cloudinary.com/v1_1/wp5or5gc/'+kind+'/upload',{method:'POST',body:data}); }
+        catch { throw new Error('Cloudinary could not be reached while uploading your '+(isVideo?'video':'photo')+'.'); }
+        let result;
+        try { result = await response.json(); } catch { throw new Error('Cloudinary returned an unreadable response.'); }
+        if (!response.ok || !result.secure_url) throw new Error('Cloudinary upload failed: '+(result.error?.message || 'HTTP '+response.status));
+        uploadedMedia.push({url:result.secure_url,type:kind});
       }
+      return uploadedMedia;
+    }
+    async function handleAddProject(e) {
+      e.preventDefault();
+      if (!isVerifiedAdmin() || !supabaseClient) { showToast('Please sign in as administrator first.'); toggleAdminModal(true); return; }
+      const title = document.getElementById('proj-title').value.trim();
+      const categories = Array.from(document.querySelectorAll('input[name="proj-category"]:checked')).map(input => input.value);
+      if (!title || !categories.length) return showToast('Enter a title and select at least one project service.');
+      const payload = {
+        title, category:categories.join(', '),
+        location:document.getElementById('proj-location').value.trim(),
+        capacity:document.getElementById('proj-capacity').value.trim(),
+        metric:document.getElementById('proj-metric').value.trim(),
+        summary:document.getElementById('proj-summary').value.trim()
+      };
+      const files = Array.from(document.getElementById('proj-photo').files || []);
+      const imageTypes = ['image/jpeg','image/png','image/webp','image/gif'], videoTypes = ['video/mp4','video/webm','video/quicktime'];
+      const kindOf = f => videoTypes.includes(String(f.type).toLowerCase()) || (!f.type && /\\.(mp4|webm|mov)$/i.test(f.name)) ? 'video' :
+        imageTypes.includes(String(f.type).toLowerCase()) || (!f.type && /\\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)) ? 'image' : null;
+      if (files.some(f => !kindOf(f) || (kindOf(f)==='image' && f.size>10*1024*1024) || (kindOf(f)==='video' && f.size>100*1024*1024))) {
+        return showToast('Photos must be supported images up to 10 MB; videos must be MP4, WebM or MOV up to 100 MB.');
+      }
+      const existingProject = editingProjectId ? projectsState.find(p => String(p.id)===String(editingProjectId)) : null;
+      const keptMedia = existingProject ? (existingProject.imageUrls || []).map(item => typeof item==='string'?{url:item,type:'image'}:item)
+        .filter((item,index) => item && item.url && document.querySelector('.existing-project-media[data-index="'+index+'"]')?.checked) : [];
+      if (keptMedia.length + files.length > 10) return showToast('A project can contain up to 10 photos/videos combined.');
       const btn = document.getElementById('publish-project-btn');
       btn.disabled = true;
-      btn.textContent = 'Uploading media...';
-      const uploadedMedia = [];
       try {
-        for (const originalFile of files) {
-          const kind = mediaKind(originalFile);
-          const isVideo = kind === 'video';
-          let file = originalFile;
-          if (!isVideo && originalFile.type !== 'image/gif') {
-            btn.textContent = 'Compressing photo ' + (uploadedMedia.length + 1) + ' of ' + files.length + '...';
-            file = await prepareProjectMedia(originalFile, function(progress) {
-              btn.textContent = 'Compressing photo: ' + Math.round(progress) + '%';
-            });
-          }
-          const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-          if (sessionError) throw new Error('Could not verify your admin session: ' + sessionError.message);
-          const token = sessionData?.session?.access_token;
-          if (!token) throw new Error('Your admin session has expired. Please sign in again.');
-          const resourceType = kind;
-          btn.textContent = 'Preparing secure ' + (isVideo ? 'video' : 'photo') + ' upload...';
-          let signResponse;
-          try {
-            signResponse = await fetch('https://jsk-cloudinary-sign.ijansherkhan.workers.dev/api/cloudinary-sign', {
-              method: 'POST',
-              headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ resource_type: resourceType })
-            });
-          } catch (networkError) {
-            throw new Error('Could not reach the secure upload service. Please check your internet connection and reload the website.');
-          }
-          let signed;
-          try { signed = await signResponse.json(); }
-          catch { throw new Error('The secure upload service returned an unreadable response. Please try again.'); }
-          if (!signResponse.ok) throw new Error(signed.error || 'Secure upload setup failed (HTTP ' + signResponse.status + ').');
-          if (!signed.api_key || !signed.timestamp || !signed.folder || !signed.signature) {
-            throw new Error('The secure upload service returned incomplete details. Please contact support.');
-          }
-          const formData = new FormData();
-          formData.append('file', file, file.name || (isVideo ? 'project-video.mp4' : 'project-photo'));
-          formData.append('api_key', signed.api_key);
-          formData.append('timestamp', String(signed.timestamp));
-          formData.append('folder', signed.folder);
-          if (signed.transformation) formData.append('transformation', signed.transformation);
-          formData.append('signature', signed.signature);
-          btn.textContent = 'Uploading ' + (isVideo ? 'video' : 'photo') + ' ' + (uploadedMedia.length + 1) + ' of ' + files.length + '...';
-          let uploadResponse;
-          try {
-            uploadResponse = await fetch('https://api.cloudinary.com/v1_1/wp5or5gc/' + resourceType + '/upload', { method: 'POST', body: formData });
-          } catch (networkError) {
-            throw new Error('Cloudinary could not be reached while uploading your ' + (isVideo ? 'video' : 'photo') + '. Check your connection and try again.');
-          }
-          let uploaded;
-          try { uploaded = await uploadResponse.json(); }
-          catch { throw new Error('Cloudinary returned an unreadable response for your ' + (isVideo ? 'video' : 'photo') + '. Please try again.'); }
-          if (!uploadResponse.ok || !uploaded.secure_url) {
-            throw new Error('Cloudinary upload failed: ' + (uploaded.error?.message || 'HTTP ' + uploadResponse.status));
-          }
-          uploadedMedia.push({ url: uploaded.secure_url, type: resourceType });
-          btn.textContent = 'Uploaded ' + uploadedMedia.length + ' of ' + files.length + '...';
-        }
-        const coverImage = uploadedMedia.find(item => item.type === 'image');
-        const coverImageUrl = coverImage ? coverImage.url : null;
-        const newProject = {
-          id: 'proj-' + Date.now(), title, category, location, capacity, metric,
-          rating: 5.0, badge: 'Verified Handover',
-          imageUrl: coverImageUrl || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
-          imageUrls: uploadedMedia, summary
-        };
-        const { error } = await supabaseClient.from('projects').insert([{
-          title, category, location, capacity, metric, summary,
-          image_url: coverImageUrl, image_urls: uploadedMedia
-        }]);
-        if (error) throw new Error('Media uploaded, but the project details could not be saved: ' + error.message);
-        projectsState.unshift(newProject);
+        const newMedia = await uploadProjectMediaFiles(files,btn);
+        const allMedia = [...keptMedia,...newMedia];
+        const cover = allMedia.find(item => item.type==='image');
+        payload.image_url = cover ? cover.url : null;
+        payload.image_urls = allMedia;
+        btn.textContent = editingProjectId ? 'Saving changes...' : 'Publishing project...';
+        let result;
+        if (editingProjectId) result = await supabaseClient.from('projects').update(payload).eq('id',editingProjectId).select().single();
+        else result = await supabaseClient.from('projects').insert([payload]).select().single();
+        if (result.error) throw new Error('Media uploaded, but project details could not be saved: '+result.error.message);
+        const row = result.data;
+        const updated = {id:row.id,title:row.title,category:row.category,location:row.location,capacity:row.capacity,metric:row.metric,
+          rating:5,badge:'Verified Handover',imageUrl:row.image_url || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
+          imageUrls:Array.isArray(row.image_urls)?row.image_urls:[],summary:row.summary};
+        if (editingProjectId) projectsState = projectsState.map(p => String(p.id)===String(editingProjectId)?updated:p);
+        else projectsState.unshift(updated);
         renderProjects();
-        document.getElementById('add-project-form').reset();
+        resetProjectEditor();
         toggleAdminModal(false);
-        showToast('Project published with ' + uploadedMedia.length + ' photo(s)/video(s)!');
-      } catch (err) {
-        console.error('Error adding project:', err);
-        showToast(err.message || 'Error publishing project. Please try again.');
+        showToast(editingProjectId ? 'Project updated successfully.' : 'Project published successfully.');
+      } catch(err) {
+        console.error('Project save error:',err);
+        showToast(err.message || 'Could not save project.');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish Project';
+        btn.textContent = editingProjectId ? 'Save Project Changes' : 'Publish Project';
       }
     }
     // =========================================================================
