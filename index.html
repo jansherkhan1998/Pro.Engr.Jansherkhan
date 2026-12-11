@@ -1641,7 +1641,7 @@
       const grid = document.getElementById('projects-grid');
       if (!grid) return;
       const filtered = currentFilter === 'All' ? projectsState :
-        projectsState.filter((p) => String(p.category || '').split(/\\s*,\\s*/).includes(currentFilter));
+        projectsState.filter((p) => String(p.category || '').split(/\s*,\s*/).includes(currentFilter));
       grid.innerHTML = filtered.map((proj) => {
         const displayTitle = currentLang === 'ur' && proj.titleUr ? proj.titleUr : proj.title;
         const mediaItems = Array.isArray(proj.imageUrls) ? proj.imageUrls.map(item => typeof item === 'string' ? { url: item, type: 'image' } : item).filter(item => item && item.url) : [];
@@ -1872,7 +1872,7 @@
       document.getElementById('proj-metric').value = p.metric || '';
       document.getElementById('proj-summary').value = p.summary || '';
       document.querySelectorAll('input[name="proj-category"]').forEach(input => {
-        input.checked = String(p.category || '').split(/\\s*,\\s*/).includes(input.value);
+        input.checked = String(p.category || '').split(/\s*,\s*/).includes(input.value);
       });
       const media = Array.isArray(p.imageUrls) ? p.imageUrls.map(item => typeof item === 'string' ? {url:item,type:'image'} : item).filter(item => item && item.url) : [];
       const box = document.getElementById('project-existing-media');
@@ -1989,9 +1989,10 @@
         if (editingProjectId) projectsState = projectsState.map(p => String(p.id)===String(editingProjectId)?updated:p);
         else projectsState.unshift(updated);
         renderProjects();
+        const wasEditing = Boolean(editingProjectId);
         resetProjectEditor();
         toggleAdminModal(false);
-        showToast(editingProjectId ? 'Project updated successfully.' : 'Project published successfully.');
+        showToast(wasEditing ? 'Project updated successfully.' : 'Project published successfully.');
       } catch(err) {
         console.error('Project save error:',err);
         showToast(err.message || 'Could not save project.');
