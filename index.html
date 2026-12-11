@@ -1897,8 +1897,8 @@
         const tail = path.slice(at + marker.length).split('/');
         const projectAt = tail.findIndex(part => part === 'projects');
         if (projectAt < 0) return null;
-        const publicId = tail.slice(projectAt).join('/').replace(/\\.[a-z0-9]+$/i, '');
-        return /^projects\\/[A-Za-z0-9_./-]{1,220}$/.test(publicId) && !publicId.includes('..') ? publicId : null;
+        const publicId = tail.slice(projectAt).join('/').replace(/\.[a-z0-9]+$/i, '');
+        return /^projects\/[A-Za-z0-9_./-]{1,220}$/.test(publicId) && !publicId.includes('..') ? publicId : null;
       } catch { return null; }
     }
     async function deleteCloudinaryMedia(items) {
