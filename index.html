@@ -959,12 +959,11 @@
               <div class="rounded-xl bg-navy-950 border border-gold-500/30 p-3 space-y-1 text-sm">
                 <div class="flex justify-between text-slate-300"><span>Customer item total</span><strong id="q-material-total">PKR 0</strong></div>
                 <div class="flex justify-between text-slate-300"><span>Labour + transport</span><strong id="q-extra-total">PKR 0</strong></div>
-                <div class="flex justify-between text-slate-300"><span>Private base cost</span><strong id="q-cost-total">PKR 0</strong></div>
-                <div class="flex justify-between text-emerald-300"><span>Private expected profit</span><strong id="q-profit-total">PKR 0</strong></div>
+                
                 <div class="flex justify-between text-gold-300 text-lg border-t border-gold-500/20 pt-2"><span>Client quotation</span><strong id="q-grand-total">PKR 0</strong></div>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 font-extrabold text-sm">Save quotation</button>
+                <button id="quotation-save-btn" type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 font-extrabold text-sm">Save quotation</button>
                 <button type="button" onclick="resetQuotationForm()" class="px-4 py-3 rounded-xl bg-navy-700 text-slate-200 text-sm">Clear form</button>
               </div>
             </form>
@@ -2079,6 +2078,7 @@
     }
 
     let quotationLines = [];
+    let editingQuotationId = null;
 
     function isVerifiedAdmin() {
       return Boolean(currentAdminSession && currentAdminSession.user && currentAdminSession.user.id === ADMIN_USER_ID);
@@ -2210,11 +2210,34 @@
     }
     function updateQuotationTotals() {
       const t = getQuotationTotals();
-      const values = { 'q-material-total':t.material, 'q-extra-total':t.labour+t.transport, 'q-cost-total':t.cost, 'q-profit-total':t.profit, 'q-grand-total':t.total };
+      const values = { 'q-material-total':t.material, 'q-extra-total':t.labour+t.transport, 'q-grand-total':t.total };
       Object.keys(values).forEach(function(id) { const el=document.getElementById(id); if(el) el.textContent=moneyPKR(values[id]); });
     }
     function resetQuotationForm() {
-      document.getElementById('quotation-form').reset(); quotationLines=[]; renderQuotationLines(); updateQuotationTotals(); refreshQuoteItemOptions();
+      document.getElementById('quotation-form').reset();
+      quotationLines=[]; editingQuotationId=null;
+      const saveBtn=document.getElementById('quotation-save-btn');
+      if(saveBtn) saveBtn.textContent='Save quotation';
+      renderQuotationLines(); updateQuotationTotals(); refreshQuoteItemOptions();
+    }
+    function editQuotationById(id) {
+      if (!isVerifiedAdmin()) return;
+      const q=(window.savedQuotationRows||[]).find(function(row){return row.id===id;});
+      if(!q) return showToast('Quotation not found. Refresh the list.');
+      editingQuotationId=q.id;
+      document.getElementById('q-customer').value=q.customer_name||'';
+      document.getElementById('q-phone').value=q.customer_phone||'';
+      document.getElementById('q-city').value=q.customer_city||'';
+      document.getElementById('q-service').value=q.service||'CCTV';
+      document.getElementById('q-labour').value=Number(q.labour_cost||0);
+      document.getElementById('q-transport').value=Number(q.transport_cost||0);
+      document.getElementById('q-notes').value=q.notes||'';
+      quotationLines=(Array.isArray(q.line_items)?q.line_items:[]).map(function(line){return {...line,base_cost:Number(line.base_cost??line.unit_cost??0),customer_price:Number(line.customer_price??line.unit_cost??0)};});
+      const saveBtn=document.getElementById('quotation-save-btn');
+      if(saveBtn) saveBtn.textContent='Update quotation';
+      renderQuotationLines(); refreshQuoteItemOptions(); updateQuotationTotals();
+      document.getElementById('quotation-form').scrollIntoView({behavior:'smooth',block:'center'});
+      showToast('Quotation loaded. Make changes and select Update quotation.');
     }
     async function saveQuotation(event) {
       event.preventDefault();
@@ -2222,7 +2245,8 @@
       const customer=document.getElementById('q-customer').value.trim();
       if (!customer || !quotationLines.length) return showToast('Enter the client name and add at least one item.');
       const t=getQuotationTotals();
-      const quoteNo='JSK-'+new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,17);
+      const existing=(window.savedQuotationRows||[]).find(function(row){return row.id===editingQuotationId;});
+      const quoteNo=existing?existing.quote_no:'JSK-'+new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,17);
       const savedLines=quotationLines.map(function(line) {
         return { ...line, base_cost:Number(line.base_cost ?? line.unit_cost ?? 0), customer_price:Number(line.customer_price ?? line.unit_cost ?? 0) };
       });
@@ -2236,16 +2260,24 @@
         profit_amount:t.profit, total:t.total,
         notes:document.getElementById('q-notes').value.trim(), status:'Draft'
       };
-      const {data,error}=await supabaseClient.from('quotations').insert(payload).select().single();
-      if(error){console.error(error);return showToast('Could not save quotation.');}
-      resetQuotationForm(); await loadQuotationData(); showToast('Quotation '+data.quote_no+' saved.');
+      let data,error;
+      if(editingQuotationId){
+        const result=await supabaseClient.from('quotations').update({...payload,updated_at:new Date().toISOString()}).eq('id',editingQuotationId).select().single();
+        data=result.data; error=result.error;
+      } else {
+        const result=await supabaseClient.from('quotations').insert(payload).select().single();
+        data=result.data; error=result.error;
+      }
+      if(error){console.error(error);return showToast(editingQuotationId?'Could not update quotation.':'Could not save quotation.');}
+      const wasEditing=Boolean(editingQuotationId);
+      resetQuotationForm(); await loadQuotationData(); showToast('Quotation '+data.quote_no+(wasEditing?' updated.':' saved.'));
     }
     function renderQuotationHistory(rows) {
       const box = document.getElementById('quotation-history');
       if (!box) return;
       if (!rows.length) { box.innerHTML = '<p class="text-sm text-slate-400">No quotations saved yet.</p>'; return; }
       box.innerHTML = rows.map(function(q) {
-        return '<div class="bg-navy-950 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-bold text-gold-300">' + escapeHtml(q.quote_no) + ' · ' + moneyPKR(q.total) + '</div><div class="text-xs text-slate-300">' + escapeHtml(q.customer_name) + ' · ' + escapeHtml(q.service) + ' · ' + new Date(q.created_at).toLocaleDateString() + '</div><div class="text-xs text-slate-400">Status: ' + escapeHtml(q.status) + '</div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="printQuotationById(\'' + q.id + '\')" class="px-3 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold">PDF / Print</button><select aria-label="Quotation status" onchange="updateQuotationStatus(\'' + q.id + '\', this.value)" class="px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/30 text-white text-xs">' + ['Draft','Sent','Accepted','Rejected'].map(function(status) { return '<option ' + (q.status === status ? 'selected' : '') + '>' + status + '</option>'; }).join('') + '</select><button type="button" onclick="deleteQuotationById(\'' + q.id + '\')" class="px-3 py-2 rounded-lg bg-rose-700 text-white text-xs font-bold">Delete</button></div></div>';
+        return '<div class="bg-navy-950 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-bold text-gold-300">' + escapeHtml(q.quote_no) + ' · ' + moneyPKR(q.total) + '</div><div class="text-xs text-slate-300">' + escapeHtml(q.customer_name) + ' · ' + escapeHtml(q.service) + ' · ' + new Date(q.created_at).toLocaleDateString() + '</div><div class="text-xs text-slate-400">Status: ' + escapeHtml(q.status) + '</div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="editQuotationById(\'' + q.id + '\')" class="px-3 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold">Edit</button><button type="button" onclick="printQuotationById(\'' + q.id + '\', false)" class="px-3 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold">Customer PDF</button><button type="button" onclick="printQuotationById(\'' + q.id + '\', true)" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Business PDF</button><select aria-label="Quotation status" onchange="updateQuotationStatus(\'' + q.id + '\', this.value)" class="px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/30 text-white text-xs">' + ['Draft','Sent','Accepted','Rejected'].map(function(status) { return '<option ' + (q.status === status ? 'selected' : '') + '>' + status + '</option>'; }).join('') + '</select><button type="button" onclick="deleteQuotationById(\'' + q.id + '\')" class="px-3 py-2 rounded-lg bg-rose-700 text-white text-xs font-bold">Delete</button></div></div>';
       }).join('');
       window.savedQuotationRows = rows;
     }
@@ -2265,28 +2297,23 @@
       if (error) return showToast('Could not update quotation status.');
       await loadQuotationData();
     }
-    function printQuotationById(id) {
+    function printQuotationById(id, businessCopy) {
       if (!isVerifiedAdmin()) return;
       const q=(window.savedQuotationRows||[]).find(function(row){return row.id===id;});
       if(!q) return showToast('Quotation not found. Refresh the list.');
-      const lines=Array.isArray(q.line_items)?q.line_items:[];
-      function unit(line){return String(line.unit||'piece');}
-      function receipt(title,business){
-        const rows=lines.map(function(line,i){
-          const qty=Number(line.qty||0), base=Number(line.base_cost??line.unit_cost??0), sell=Number(line.customer_price??line.unit_cost??0);
-          const rate=business?base:sell, amount=qty*rate;
-          return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(line.name)+'</td><td class="n">'+qty+'</td><td>'+escapeHtml(unit(line))+'</td><td class="n">'+moneyPKR(rate)+'</td><td class="n">'+moneyPKR(amount)+'</td>'+(business?'<td class="n">'+moneyPKR(sell-base)+'</td>':'')+'</tr>';
-        });
-        const labour=Number(q.labour_cost||0), transport=Number(q.transport_cost||0);
-        const total=Number(q.total||0), cost=Number(q.subtotal||0), profit=Number(q.profit_amount||0);
-        return '<section class="copy"><div class="brand"><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small></div><h2>'+title+'</h2><div class="meta"><b>Quotation:</b> '+escapeHtml(q.quote_no)+' &nbsp; <b>Date:</b> '+new Date(q.created_at).toLocaleDateString()+'<br><b>Client:</b> '+escapeHtml(q.customer_name)+' &nbsp; <b>Phone:</b> '+escapeHtml(q.customer_phone||'—')+'<br><b>Location:</b> '+escapeHtml(q.customer_city||'—')+' &nbsp; <b>Service:</b> '+escapeHtml(q.service)+'</div><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Unit rate (PKR)</th><th>Amount (PKR)</th>'+(business?'<th>Item profit</th>':'')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(business?'<div class="summary"><p>Base cost incl. extras: <b>'+moneyPKR(cost)+'</b></p><p>Customer quotation total: <b>'+moneyPKR(total)+'</b></p><p class="profit">Total expected profit: '+moneyPKR(profit)+'</p></div>':'<div class="total">Grand Total: '+moneyPKR(total)+'</div>')+(q.notes?'<p><b>Notes:</b> '+escapeHtml(q.notes)+'</p>':'')+'<p class="thanks">'+(business?'PRIVATE BUSINESS COPY — CONFIDENTIAL':'Thank you for considering our services.')+'</p></section>';
-      }
-      const doc='<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(q.quote_no)+' copies</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:18px}h1{font-size:22px;color:#152b49;margin:0}h2{font-size:16px;color:#263b59;margin:8px 0}small{color:#596579}.meta{line-height:1.8;margin:14px 0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#eaf0f6}.n{text-align:right;white-space:nowrap}.total,.summary{text-align:right;margin-top:18px;font-size:16px}.profit{color:#087443;font-size:18px;font-weight:bold}.thanks{margin-top:22px;border-top:1px solid #ccd3dd;padding-top:10px;text-align:center}.copy{min-height:92vh;padding:8px 4px}.copy:first-child{page-break-after:always}@media print{body{margin:12mm}}</style></head><body>'+receipt('CUSTOMER COPY',false)+receipt('PRIVATE BUSINESS COPY',true)+'<button onclick="window.print()">Print both copies / Save PDF</button></body></html>';
-      const win=window.open('','_blank');
-      if(!win)return showToast('Allow pop-ups to print the quotation.');
+      const business=businessCopy===true, lines=Array.isArray(q.line_items)?q.line_items:[];
+      const rows=lines.map(function(line,i){
+        const qty=Number(line.qty||0), base=Number(line.base_cost??line.unit_cost??0), sell=Number(line.customer_price??line.unit_cost??0);
+        const amount=qty*sell, baseAmount=qty*base;
+        return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(line.name)+'</td><td class="n">'+qty+'</td><td>'+escapeHtml(String(line.unit||'piece'))+'</td><td class="n">'+moneyPKR(sell)+'</td><td class="n">'+moneyPKR(amount)+'</td>'+(business?'<td class="n">'+moneyPKR(base)+'</td><td class="n">'+moneyPKR(baseAmount)+'</td><td class="n">'+moneyPKR(amount-baseAmount)+'</td>':'')+'</tr>';
+      });
+      const labour=Number(q.labour_cost||0), transport=Number(q.transport_cost||0), total=Number(q.total||0), cost=Number(q.subtotal||0), profit=Number(q.profit_amount||0);
+      const title=business?'PRIVATE BUSINESS COPY — CONFIDENTIAL':'CUSTOMER COPY';
+      const summary=business?'<div class="summary"><p>Customer item total: <b>'+moneyPKR(Number(q.material_cost||0))+'</b></p><p>Labour: <b>'+moneyPKR(labour)+'</b></p><p>Transport: <b>'+moneyPKR(transport)+'</b></p><p>Customer quotation total: <b>'+moneyPKR(total)+'</b></p><p>Base cost including labour & transport: <b>'+moneyPKR(cost)+'</b></p><p class="profit">Total expected profit: '+moneyPKR(profit)+'</p></div>':'<div class="total">Grand Total: '+moneyPKR(total)+'</div>';
+      const doc='<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(q.quote_no)+' '+title+'</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:18px}h1{font-size:22px;color:#152b49;margin:0}h2{font-size:16px;color:#263b59;margin:8px 0}small{color:#596579}.meta{line-height:1.8;margin:14px 0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#eaf0f6}.n{text-align:right;white-space:nowrap}.total,.summary{text-align:right;margin-top:18px;font-size:15px}.profit{color:#087443;font-size:18px;font-weight:bold}.thanks{margin-top:22px;border-top:1px solid #ccd3dd;padding-top:10px;text-align:center}@media print{body{margin:12mm}.no-print{display:none}}</style></head><body><div><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small></div><h2>'+title+'</h2><div class="meta"><b>Quotation:</b> '+escapeHtml(q.quote_no)+' &nbsp; <b>Date:</b> '+new Date(q.created_at).toLocaleDateString()+'<br><b>Client:</b> '+escapeHtml(q.customer_name)+' &nbsp; <b>Phone:</b> '+escapeHtml(q.customer_phone||'—')+'<br><b>Location:</b> '+escapeHtml(q.customer_city||'—')+' &nbsp; <b>Service:</b> '+escapeHtml(q.service)+'</div><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Customer rate (PKR)</th><th>Customer amount (PKR)</th>'+(business?'<th>Base rate (PKR)</th><th>Base amount (PKR)</th><th>Item profit (PKR)</th>':'')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'+summary+(q.notes?'<p><b>Notes:</b> '+escapeHtml(q.notes)+'</p>':'')+'<p class="thanks">'+(business?'PRIVATE BUSINESS COPY — CONFIDENTIAL':'Thank you for considering our services.')+'</p><button class="no-print" onclick="window.print()">Print / Save as PDF</button></body></html>';
+      const win=window.open('','_blank'); if(!win)return showToast('Allow pop-ups to print the quotation.');
       win.document.open();win.document.write(doc);win.document.close();
     }
-
     function readFileAsDataUrl(file) {
       return new Promise((resolve) => {
         const reader = new FileReader();
