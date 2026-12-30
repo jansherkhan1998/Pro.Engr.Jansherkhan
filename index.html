@@ -921,7 +921,7 @@
               <button class="md:col-span-6 px-4 py-2.5 rounded-xl bg-gold-500 text-navy-950 font-bold text-sm">Add item</button>
             </form>
             <p class="text-xs text-amber-200">Only you can edit these two rates. Base cost stays private; customers only see the customer price.</p>
-            <div id="quote-items-list" class="space-y-2"><p class="text-sm text-slate-400">Loading rates...</p></div>
+            <input id="quote-item-search" type="search" oninput="renderQuotationCatalog()" placeholder="Search items by name or service..." class="w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm" aria-label="Search quotation items"><div id="quote-items-list" class="space-y-2"><p class="text-sm text-slate-400">Loading rates...</p></div>
           </div>
           <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4 space-y-4">
             <h5 class="font-bold text-white">2. Create a quotation</h5>
@@ -2112,13 +2112,24 @@
       const box = document.getElementById('quote-items-list');
       if (!box) return;
       if (!quotationCatalog.length) { box.innerHTML = '<p class="text-sm text-slate-400">No items yet. Add your first item above.</p>'; return; }
-      box.innerHTML = quotationCatalog.map(function(item) {
-        return '<div class="grid grid-cols-1 sm:grid-cols-[1fr_130px_130px_auto_auto] gap-2 items-center bg-navy-950/80 rounded-xl p-2">' +
-          '<div class="min-w-0"><div class="text-sm font-semibold text-white break-words">' + escapeHtml(item.name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(item.service) + ' · per ' + escapeHtml(item.unit) + '</div></div>' +
-          '<input aria-label="Base cost for ' + escapeHtml(item.name) + '" id="base-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.unit_cost || 0) + '" placeholder="Base cost" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
-          '<input aria-label="Customer price for ' + escapeHtml(item.name) + '" id="customer-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.customer_price || 0) + '" placeholder="Customer price" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
-          '<button type="button" onclick="updateQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Save</button>' +
-          '<button type="button" onclick="deleteQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-rose-900 text-rose-100 text-xs">Delete</button></div>';
+      const search = (document.getElementById('quote-item-search')?.value || '').trim().toLowerCase();
+      const filtered = quotationCatalog.filter(function(item) {
+        return [item.name, item.service, item.unit].some(function(value) { return String(value || '').toLowerCase().includes(search); });
+      });
+      if (!filtered.length) { box.innerHTML = '<p class="text-sm text-slate-400 py-2">No matching items found.</p>'; return; }
+      box.innerHTML = filtered.map(function(item) {
+        return '<details class="group bg-navy-950/80 border border-gold-500/20 rounded-xl overflow-hidden">' +
+          '<summary class="list-none cursor-pointer flex flex-wrap items-center justify-between gap-2 px-3 py-3">' +
+            '<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-white break-words">' + escapeHtml(item.name) + '</span><span class="block text-xs text-slate-400">' + escapeHtml(item.service) + ' · per ' + escapeHtml(item.unit) + '</span></span>' +
+            '<span class="text-right text-xs sm:text-sm"><span class="block text-slate-300">Base: ' + moneyPKR(item.unit_cost) + '</span><span class="block text-gold-300">Customer: ' + moneyPKR(item.customer_price) + '</span></span>' +
+            '<span class="text-gold-400 text-xs ml-1 group-open:rotate-180 transition-transform">▼</span>' +
+          '</summary>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-2 p-3 border-t border-gold-500/15">' +
+            '<label class="text-xs text-slate-400">Base price<input aria-label="Base cost for ' + escapeHtml(item.name) + '" id="base-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.unit_cost || 0) + '" class="mt-1 w-full min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm"></label>' +
+            '<label class="text-xs text-slate-400">Customer price<input aria-label="Customer price for ' + escapeHtml(item.name) + '" id="customer-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.customer_price || 0) + '" class="mt-1 w-full min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm"></label>' +
+            '<button type="button" onclick="updateQuoteItem(\'' + item.id + '\')" class="self-end px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Save</button>' +
+            '<button type="button" onclick="deleteQuoteItem(\'' + item.id + '\')" class="self-end px-3 py-2 rounded-lg bg-rose-900 text-rose-100 text-xs">Delete</button>' +
+          '</div></details>';
       }).join('');
     }
     async function saveQuoteItem(event) {
