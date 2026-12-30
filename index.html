@@ -911,16 +911,16 @@
           </div>
           <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4 space-y-3">
             <h5 class="font-bold text-white">1. Manage material and service rates</h5>
-            <form id="quote-item-form" onsubmit="saveQuoteItem(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <form id="quote-item-form" onsubmit="saveQuoteItem(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2">
               <input id="qi-name" required maxlength="100" placeholder="Item / service name" class="sm:col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
               <select id="qi-service" class="px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
                 <option>CCTV</option><option>Solar</option><option>Electric Fencing</option><option>Security Systems</option>
               </select>
               <input id="qi-unit" required maxlength="30" placeholder="Unit (piece, metre)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
-              <input id="qi-cost" required type="number" min="0" step="0.01" placeholder="Your cost (PKR)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
-              <button class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-gold-500 text-navy-950 font-bold text-sm">Add rate</button>
+              <input id="qi-cost" required type="number" min="0" step="0.01" placeholder="Base cost (PKR)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"><input id="qi-customer-price" required type="number" min="0" step="0.01" placeholder="Customer price (PKR)" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+              <button class="md:col-span-6 px-4 py-2.5 rounded-xl bg-gold-500 text-navy-950 font-bold text-sm">Add item</button>
             </form>
-            <p class="text-xs text-amber-200">Rates start empty/zero because supplier prices change. Enter your latest local purchase rates; these are private and are not shown to clients.</p>
+            <p class="text-xs text-amber-200">Only you can edit these two rates. Base cost stays private; customers only see the customer price.</p>
             <div id="quote-items-list" class="space-y-2"><p class="text-sm text-slate-400">Loading rates...</p></div>
           </div>
           <div class="rounded-2xl border border-gold-500/25 bg-navy-900/60 p-4 space-y-4">
@@ -945,7 +945,7 @@
                   <input id="q-custom-name" maxlength="100" placeholder="Item name (e.g. DVR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
                   <input id="q-custom-unit" maxlength="30" placeholder="Unit (piece, metre)" value="piece" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
                   <input id="q-custom-qty" type="number" min="0.01" step="0.01" value="1" placeholder="Quantity" aria-label="Custom item quantity" class="min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
-                  <input id="q-custom-price" type="number" min="0" step="0.01" placeholder="Price per unit (PKR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
+                  <input id="q-custom-base" type="number" min="0" step="0.01" placeholder="Base cost (PKR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"><input id="q-custom-price" type="number" min="0" step="0.01" placeholder="Customer price (PKR)" class="col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm">
                   <button type="button" onclick="addCustomQuotationLine()" class="col-span-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-sm">Add custom item</button>
                 </div>
               </div>
@@ -953,14 +953,14 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="text-xs text-slate-300">Labour cost (PKR)<input id="q-labour" type="number" min="0" step="0.01" value="0" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
                 <label class="text-xs text-slate-300">Transport (PKR)<input id="q-transport" type="number" min="0" step="0.01" value="0" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
-                <label class="text-xs text-slate-300">Profit margin (%)<input id="q-margin" type="number" min="0" max="500" step="0.5" value="20" oninput="updateQuotationTotals()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></label>
+                
               </div>
               <label class="block text-xs text-slate-300">Notes / scope (optional)<textarea id="q-notes" rows="2" maxlength="1000" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-navy-950 border border-gold-500/30 text-white text-sm"></textarea></label>
               <div class="rounded-xl bg-navy-950 border border-gold-500/30 p-3 space-y-1 text-sm">
-                <div class="flex justify-between text-slate-300"><span>Material cost</span><strong id="q-material-total">PKR 0</strong></div>
+                <div class="flex justify-between text-slate-300"><span>Customer item total</span><strong id="q-material-total">PKR 0</strong></div>
                 <div class="flex justify-between text-slate-300"><span>Labour + transport</span><strong id="q-extra-total">PKR 0</strong></div>
-                <div class="flex justify-between text-slate-300"><span>Internal cost</span><strong id="q-cost-total">PKR 0</strong></div>
-                <div class="flex justify-between text-emerald-300"><span>Estimated profit</span><strong id="q-profit-total">PKR 0</strong></div>
+                <div class="flex justify-between text-slate-300"><span>Private base cost</span><strong id="q-cost-total">PKR 0</strong></div>
+                <div class="flex justify-between text-emerald-300"><span>Private expected profit</span><strong id="q-profit-total">PKR 0</strong></div>
                 <div class="flex justify-between text-gold-300 text-lg border-t border-gold-500/20 pt-2"><span>Client quotation</span><strong id="q-grand-total">PKR 0</strong></div>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -2111,15 +2111,13 @@
     function renderQuotationCatalog() {
       const box = document.getElementById('quote-items-list');
       if (!box) return;
-      if (!quotationCatalog.length) {
-        box.innerHTML = '<p class="text-sm text-slate-400">No rates yet. Add your first material or service above.</p>';
-        return;
-      }
+      if (!quotationCatalog.length) { box.innerHTML = '<p class="text-sm text-slate-400">No items yet. Add your first item above.</p>'; return; }
       box.innerHTML = quotationCatalog.map(function(item) {
-        return '<div class="grid grid-cols-1 sm:grid-cols-[1fr_130px_110px_auto] gap-2 items-center bg-navy-950/80 rounded-xl p-2">' +
+        return '<div class="grid grid-cols-1 sm:grid-cols-[1fr_130px_130px_auto_auto] gap-2 items-center bg-navy-950/80 rounded-xl p-2">' +
           '<div class="min-w-0"><div class="text-sm font-semibold text-white break-words">' + escapeHtml(item.name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(item.service) + ' · per ' + escapeHtml(item.unit) + '</div></div>' +
-          '<input aria-label="Rate for ' + escapeHtml(item.name) + '" id="rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.unit_cost || 0) + '" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
-          '<button type="button" onclick="updateQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Save rate</button>' +
+          '<input aria-label="Base cost for ' + escapeHtml(item.name) + '" id="base-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.unit_cost || 0) + '" placeholder="Base cost" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
+          '<input aria-label="Customer price for ' + escapeHtml(item.name) + '" id="customer-rate-' + item.id + '" type="number" min="0" step="0.01" value="' + Number(item.customer_price || 0) + '" placeholder="Customer price" class="min-w-0 px-2 py-2 rounded-lg bg-navy-800 border border-gold-500/25 text-white text-sm">' +
+          '<button type="button" onclick="updateQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Save</button>' +
           '<button type="button" onclick="deleteQuoteItem(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-rose-900 text-rose-100 text-xs">Delete</button></div>';
       }).join('');
     }
@@ -2130,45 +2128,42 @@
         name: document.getElementById('qi-name').value.trim(),
         service: document.getElementById('qi-service').value,
         unit: document.getElementById('qi-unit').value.trim(),
-        unit_cost: Number(document.getElementById('qi-cost').value)
+        unit_cost: Number(document.getElementById('qi-cost').value),
+        customer_price: Number(document.getElementById('qi-customer-price').value)
       };
-      if (!payload.name || !payload.unit || !Number.isFinite(payload.unit_cost) || payload.unit_cost < 0) return showToast('Please enter a valid item and rate.');
+      if (!payload.name || !payload.unit || !Number.isFinite(payload.unit_cost) || payload.unit_cost < 0 || !Number.isFinite(payload.customer_price) || payload.customer_price < 0) return showToast('Enter valid base and customer prices.');
       const { error } = await supabaseClient.from('quotation_items').insert(payload);
-      if (error) { console.error(error); return showToast('Could not save this rate.'); }
+      if (error) { console.error(error); return showToast('Could not save this item.'); }
       document.getElementById('quote-item-form').reset();
       await loadQuotationData();
-      showToast('Rate added.');
+      showToast('Item added.');
     }
     async function updateQuoteItem(id) {
       if (!isVerifiedAdmin()) return;
-      const input = document.getElementById('rate-' + id);
-      const value = Number(input && input.value);
-      if (!Number.isFinite(value) || value < 0) return showToast('Enter a valid rate.');
-      const { error } = await supabaseClient.from('quotation_items').update({ unit_cost: value, updated_at: new Date().toISOString() }).eq('id', id);
-      if (error) return showToast('Could not update this rate.');
+      const base = Number(document.getElementById('base-rate-' + id)?.value);
+      const customer = Number(document.getElementById('customer-rate-' + id)?.value);
+      if (!Number.isFinite(base) || base < 0 || !Number.isFinite(customer) || customer < 0) return showToast('Enter valid base and customer prices.');
+      const { error } = await supabaseClient.from('quotation_items').update({ unit_cost: base, customer_price: customer, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) return showToast('Could not update this item.');
       await loadQuotationData();
-      showToast('Rate updated.');
+      showToast('Both prices updated.');
     }
     async function deleteQuoteItem(id) {
-      if (!isVerifiedAdmin() || !confirm('Delete this rate from your price list?')) return;
+      if (!isVerifiedAdmin() || !confirm('Delete this item from your price list?')) return;
       const { error } = await supabaseClient.from('quotation_items').delete().eq('id', id);
-      if (error) return showToast('Could not delete this rate.');
+      if (error) return showToast('Could not delete this item.');
       await loadQuotationData();
-      showToast('Rate deleted.');
+      showToast('Item deleted.');
     }
     function refreshQuoteItemOptions() {
       const select = document.getElementById('q-item');
       const service = document.getElementById('q-service');
       if (!select || !service) return;
-      // Show only rates for the selected service, and hide items already added
-      // to this quotation. Removing a line makes its saved rate available again.
       const usedIds = new Set(quotationLines.filter(function(line) { return line.id; }).map(function(line) { return line.id; }));
-      const options = quotationCatalog.filter(function(item) {
-        return item.service === service.value && !usedIds.has(item.id);
-      });
+      const options = quotationCatalog.filter(function(item) { return item.service === service.value && !usedIds.has(item.id); });
       select.innerHTML = options.length ? '<option value="">Select an item...</option>' + options.map(function(item) {
-        return '<option value="' + item.id + '">' + escapeHtml(item.name) + ' — ' + moneyPKR(item.unit_cost) + ' / ' + escapeHtml(item.unit) + '</option>';
-      }).join('') : '<option value="">No unused rates for this service — add manually or remove a line</option>';
+        return '<option value="' + item.id + '">' + escapeHtml(item.name) + ' — ' + moneyPKR(item.customer_price) + ' / ' + escapeHtml(item.unit) + '</option>';
+      }).join('') : '<option value="">No unused items for this service</option>';
     }
     function addQuotationLine() {
       if (!isVerifiedAdmin()) return showToast('Administrator access required.');
@@ -2176,93 +2171,74 @@
       const item = quotationCatalog.find(function(row) { return row.id === id; });
       const qty = Number(document.getElementById('q-qty').value);
       if (!item || !Number.isFinite(qty) || qty <= 0) return showToast('Choose an item and enter a valid quantity.');
-      if (quotationLines.some(function(line) { return line.id === item.id; })) {
-        return showToast('This saved item is already in the quotation. Add it manually if needed.');
-      }
-      quotationLines.push({ id: item.id, name: item.name, unit: item.unit, qty: qty, unit_cost: Number(item.unit_cost) });
-      renderQuotationLines();
-      refreshQuoteItemOptions();
-      updateQuotationTotals();
+      if (quotationLines.some(function(line) { return line.id === item.id; })) return showToast('This item is already in the quotation.');
+      quotationLines.push({ id:item.id, name:item.name, unit:item.unit, qty:qty, base_cost:Number(item.unit_cost || 0), customer_price:Number(item.customer_price || 0) });
+      renderQuotationLines(); refreshQuoteItemOptions(); updateQuotationTotals();
     }
     function addCustomQuotationLine() {
       if (!isVerifiedAdmin()) return showToast('Administrator access required.');
       const name = document.getElementById('q-custom-name').value.trim();
       const unit = document.getElementById('q-custom-unit').value.trim() || 'piece';
       const qty = Number(document.getElementById('q-custom-qty').value);
-      const unitCost = Number(document.getElementById('q-custom-price').value);
-      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unitCost) || unitCost < 0) {
-        return showToast('Enter an item name, valid quantity and unit price.');
-      }
-      quotationLines.push({ id: null, name: name, unit: unit, qty: qty, unit_cost: unitCost });
-      document.getElementById('q-custom-name').value = '';
-      document.getElementById('q-custom-price').value = '';
-      document.getElementById('q-custom-qty').value = '1';
-      renderQuotationLines();
-      updateQuotationTotals();
+      const base = Number(document.getElementById('q-custom-base').value);
+      const customer = Number(document.getElementById('q-custom-price').value);
+      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(base) || base < 0 || !Number.isFinite(customer) || customer < 0) return showToast('Enter item name, quantity and both prices.');
+      quotationLines.push({ id:null, name:name, unit:unit, qty:qty, base_cost:base, customer_price:customer });
+      document.getElementById('q-custom-name').value = ''; document.getElementById('q-custom-base').value = ''; document.getElementById('q-custom-price').value = ''; document.getElementById('q-custom-qty').value = '1';
+      renderQuotationLines(); updateQuotationTotals();
     }
     function removeQuotationLine(index) {
-      quotationLines.splice(index, 1);
-      renderQuotationLines();
-      refreshQuoteItemOptions();
-      updateQuotationTotals();
+      quotationLines.splice(index, 1); renderQuotationLines(); refreshQuoteItemOptions(); updateQuotationTotals();
     }
     function renderQuotationLines() {
       const box = document.getElementById('quotation-lines');
       if (!box) return;
       if (!quotationLines.length) { box.innerHTML = '<p class="text-xs text-slate-400">No items added yet.</p>'; return; }
-      box.innerHTML = quotationLines.map(function(line, index) {
-        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + ' × ' + moneyPKR(line.unit_cost) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * line.unit_cost) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';      }).join('');
+      box.innerHTML = quotationLines.map(function(line,index) {
+        const customer = Number(line.customer_price ?? line.unit_cost ?? 0);
+        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-navy-950 rounded-lg p-2 text-xs"><span class="text-white">' + escapeHtml(line.name) + ' · ' + line.qty + ' ' + escapeHtml(line.unit) + ' × ' + moneyPKR(customer) + '</span><span class="text-gold-300">' + moneyPKR(line.qty * customer) + '</span><button type="button" onclick="removeQuotationLine(' + index + ')" class="text-rose-300 px-2 py-1">Remove</button></div>';
+      }).join('');
     }
     function getQuotationTotals() {
-      const material = quotationLines.reduce(function(sum, line) { return sum + line.qty * line.unit_cost; }, 0);
-      const labour = Math.max(0, Number(document.getElementById('q-labour').value) || 0);
-      const transport = Math.max(0, Number(document.getElementById('q-transport').value) || 0);
-      const margin = Math.min(500, Math.max(0, Number(document.getElementById('q-margin').value) || 0));
-      const cost = material + labour + transport;
-      const profit = cost * margin / 100;
-      return { material: material, labour: labour, transport: transport, margin: margin, cost: cost, profit: profit, total: cost + profit };
+      const customerItems = quotationLines.reduce(function(sum,line) { return sum + line.qty * Number(line.customer_price ?? line.unit_cost ?? 0); },0);
+      const baseItems = quotationLines.reduce(function(sum,line) { return sum + line.qty * Number(line.base_cost ?? line.unit_cost ?? 0); },0);
+      const labour = Math.max(0,Number(document.getElementById('q-labour').value)||0);
+      const transport = Math.max(0,Number(document.getElementById('q-transport').value)||0);
+      const cost = baseItems + labour + transport;
+      const total = customerItems + labour + transport;
+      return { material:customerItems, labour:labour, transport:transport, cost:cost, profit:total-cost, total:total };
     }
     function updateQuotationTotals() {
       const t = getQuotationTotals();
-      const values = { 'q-material-total': t.material, 'q-extra-total': t.labour + t.transport, 'q-cost-total': t.cost, 'q-profit-total': t.profit, 'q-grand-total': t.total };
-      Object.keys(values).forEach(function(id) { const el = document.getElementById(id); if (el) el.textContent = moneyPKR(values[id]); });
+      const values = { 'q-material-total':t.material, 'q-extra-total':t.labour+t.transport, 'q-cost-total':t.cost, 'q-profit-total':t.profit, 'q-grand-total':t.total };
+      Object.keys(values).forEach(function(id) { const el=document.getElementById(id); if(el) el.textContent=moneyPKR(values[id]); });
     }
     function resetQuotationForm() {
-      document.getElementById('quotation-form').reset();
-      quotationLines = [];
-      renderQuotationLines();
-      updateQuotationTotals();
-      refreshQuoteItemOptions();
+      document.getElementById('quotation-form').reset(); quotationLines=[]; renderQuotationLines(); updateQuotationTotals(); refreshQuoteItemOptions();
     }
     async function saveQuotation(event) {
       event.preventDefault();
       if (!isVerifiedAdmin()) return showToast('Administrator access required.');
-      const customer = document.getElementById('q-customer').value.trim();
+      const customer=document.getElementById('q-customer').value.trim();
       if (!customer || !quotationLines.length) return showToast('Enter the client name and add at least one item.');
-      const t = getQuotationTotals();
-      const quoteNo = 'JSK-' + new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 17);
-      const payload = {
-        quote_no: quoteNo,
-        customer_name: customer,
-        customer_phone: document.getElementById('q-phone').value.trim(),
-        customer_city: document.getElementById('q-city').value.trim(),
-        service: document.getElementById('q-service').value,
-        line_items: quotationLines,
-        material_cost: t.material,
-        labour_cost: t.labour,
-        transport_cost: t.transport,
-        subtotal: t.cost,
-        profit_percent: t.margin,
-        profit_amount: t.profit,
-        total: t.total,
-        notes: document.getElementById('q-notes').value.trim(),
-        status: 'Draft'
+      const t=getQuotationTotals();
+      const quoteNo='JSK-'+new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,17);
+      const savedLines=quotationLines.map(function(line) {
+        return { ...line, base_cost:Number(line.base_cost ?? line.unit_cost ?? 0), customer_price:Number(line.customer_price ?? line.unit_cost ?? 0) };
+      });
+      const payload={
+        quote_no:quoteNo, customer_name:customer,
+        customer_phone:document.getElementById('q-phone').value.trim(),
+        customer_city:document.getElementById('q-city').value.trim(),
+        service:document.getElementById('q-service').value,
+        line_items:savedLines, material_cost:t.material, labour_cost:t.labour,
+        transport_cost:t.transport, subtotal:t.cost, profit_percent:0,
+        profit_amount:t.profit, total:t.total,
+        notes:document.getElementById('q-notes').value.trim(), status:'Draft'
       };
-      const { data, error } = await supabaseClient.from('quotations').insert(payload).select().single();
-      if (error) { console.error(error); return showToast('Could not save quotation.'); }
-      resetQuotationForm();
-      await loadQuotationData();
-      showToast('Quotation ' + data.quote_no + ' saved.');
+      const {data,error}=await supabaseClient.from('quotations').insert(payload).select().single();
+      if(error){console.error(error);return showToast('Could not save quotation.');}
+      resetQuotationForm(); await loadQuotationData(); showToast('Quotation '+data.quote_no+' saved.');
     }
     function renderQuotationHistory(rows) {
       const box = document.getElementById('quotation-history');
@@ -2291,40 +2267,24 @@
     }
     function printQuotationById(id) {
       if (!isVerifiedAdmin()) return;
-      const q = (window.savedQuotationRows || []).find(function(row) { return row.id === id; });
-      if (!q) return showToast('Quotation not found. Refresh the list.');
-      const lines = Array.isArray(q.line_items) ? q.line_items : [];
-      const base = Number(q.subtotal || 0);
-      const factor = base > 0 ? Number(q.total || 0) / base : 1;
-      function displayUnit(line) {
-        const entered = String(line.unit || '').trim();
-        if (entered && entered !== '1') return entered;
-        const name = String(line.name || '').toLowerCase();
-        if (name.includes('wire') || name.includes('cable')) return 'meter';
-        if (name.includes('installation') || name.includes('per cam')) return 'camera';
-        if (name.includes('transport')) return 'trip';
-        if (name.includes('misc')) return 'lot';
-        return 'piece';
+      const q=(window.savedQuotationRows||[]).find(function(row){return row.id===id;});
+      if(!q) return showToast('Quotation not found. Refresh the list.');
+      const lines=Array.isArray(q.line_items)?q.line_items:[];
+      function unit(line){return String(line.unit||'piece');}
+      function receipt(title,business){
+        const rows=lines.map(function(line,i){
+          const qty=Number(line.qty||0), base=Number(line.base_cost??line.unit_cost??0), sell=Number(line.customer_price??line.unit_cost??0);
+          const rate=business?base:sell, amount=qty*rate;
+          return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(line.name)+'</td><td class="n">'+qty+'</td><td>'+escapeHtml(unit(line))+'</td><td class="n">'+moneyPKR(rate)+'</td><td class="n">'+moneyPKR(amount)+'</td>'+(business?'<td class="n">'+moneyPKR(sell-base)+'</td>':'')+'</tr>';
+        });
+        const labour=Number(q.labour_cost||0), transport=Number(q.transport_cost||0);
+        const total=Number(q.total||0), cost=Number(q.subtotal||0), profit=Number(q.profit_amount||0);
+        return '<section class="copy"><div class="brand"><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small></div><h2>'+title+'</h2><div class="meta"><b>Quotation:</b> '+escapeHtml(q.quote_no)+' &nbsp; <b>Date:</b> '+new Date(q.created_at).toLocaleDateString()+'<br><b>Client:</b> '+escapeHtml(q.customer_name)+' &nbsp; <b>Phone:</b> '+escapeHtml(q.customer_phone||'—')+'<br><b>Location:</b> '+escapeHtml(q.customer_city||'—')+' &nbsp; <b>Service:</b> '+escapeHtml(q.service)+'</div><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Unit rate (PKR)</th><th>Amount (PKR)</th>'+(business?'<th>Item profit</th>':'')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(business?'<div class="summary"><p>Base cost incl. extras: <b>'+moneyPKR(cost)+'</b></p><p>Customer quotation total: <b>'+moneyPKR(total)+'</b></p><p class="profit">Total expected profit: '+moneyPKR(profit)+'</p></div>':'<div class="total">Grand Total: '+moneyPKR(total)+'</div>')+(q.notes?'<p><b>Notes:</b> '+escapeHtml(q.notes)+'</p>':'')+'<p class="thanks">'+(business?'PRIVATE BUSINESS COPY — CONFIDENTIAL':'Thank you for considering our services.')+'</p></section>';
       }
-      function itemRow(line, index) {
-        const qty = Number(line.qty || 0);
-        const rate = Number(line.unit_cost || 0) * factor;
-        const amount = qty * rate;
-        return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(line.name) + '</td><td class="number">' + qty + '</td><td>' + escapeHtml(displayUnit(line)) + '</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(amount) + '</td></tr>';
-      }
-      const rows = lines.map(itemRow);
-      if (Number(q.labour_cost || 0) > 0) {
-        const rate = Number(q.labour_cost) * factor;
-        rows.push('<tr><td>' + (rows.length + 1) + '</td><td>Additional labour</td><td class="number">1</td><td>Job</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(rate) + '</td></tr>');
-      }
-      if (Number(q.transport_cost || 0) > 0) {
-        const rate = Number(q.transport_cost) * factor;
-        rows.push('<tr><td>' + (rows.length + 1) + '</td><td>Transport</td><td class="number">1</td><td>Trip</td><td class="number">' + moneyPKR(rate) + '</td><td class="number">' + moneyPKR(rate) + '</td></tr>');
-      }
-      const doc = '<!doctype html><html><head><meta charset="utf-8"><base href="' + window.location.origin + '/"><title>' + escapeHtml(q.quote_no) + '</title><style>body{font:13px Arial,sans-serif;color:#172033;margin:32px;position:relative}h1{margin:0;color:#152b49;font-size:25px}h2{margin:4px 0 0;color:#34445c;font-size:17px}small{color:#596579}.meta{margin:22px 0;line-height:1.8}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:auto}th,td{padding:9px 8px;border:1px solid #ccd3dd;text-align:left}th{background:#eaf0f6;color:#152b49}.number{text-align:right;white-space:nowrap}.total{text-align:right;font-size:21px;font-weight:bold;margin-top:22px;color:#152b49}.note{margin-top:20px;white-space:pre-wrap}.receipt-watermark{position:fixed;left:50%;top:50%;width:270px;height:270px;object-fit:contain;transform:translate(-50%,-50%);opacity:.075;z-index:-1;pointer-events:none}.receipt-brand{display:flex;align-items:center;gap:14px}.receipt-brand img{width:64px;height:64px;object-fit:contain}.computerized-note{margin-top:28px;padding-top:12px;border-top:1px solid #ccd3dd;text-align:center;color:#596579;font-size:11px;font-weight:600}@media print{button{display:none}body{margin:18mm}}</style></head><body><img class="receipt-watermark" src="assets/jsk-logo.svg" alt="" aria-hidden="true"><div class="receipt-brand"><img src="assets/jsk-logo.svg" alt="JSK engineering logo"><div><h1>Professional Engineering Solutions</h1><h2>Engr. Jan Sher Khan</h2></div></div><small>Security, Solar & Engineering Solutions · Peshawar, KPK · 0333-5827731</small><h2 style="margin-top:22px">Quotation</h2><div class="meta meta-grid"><div><b>Quotation No:</b> ' + escapeHtml(q.quote_no) + '</div><div><b>Date:</b> ' + new Date(q.created_at).toLocaleDateString() + '</div><div><b>Client:</b> ' + escapeHtml(q.customer_name) + '</div><div><b>Phone:</b> ' + escapeHtml(q.customer_phone || '—') + '</div><div><b>Location:</b> ' + escapeHtml(q.customer_city || '—') + '</div><div><b>Service:</b> ' + escapeHtml(q.service) + '</div></div><table><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price (PKR)</th><th>Line Total (PKR)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table><div class="total">Grand Total: ' + moneyPKR(q.total) + '</div>' + (q.notes ? '<div class="note"><b>Notes:</b> ' + escapeHtml(q.notes) + '</div>' : '') + '<p style="margin-top:32px">Thank you for considering our services.</p><div class="computerized-note">This is a computer-generated quotation/receipt and does not require a handwritten signature.</div><button onclick="window.print()">Print / Save as PDF</button></body></html>';
-      const win = window.open('', '_blank');
-      if (!win) return showToast('Allow pop-ups to print the quotation.');
-      win.document.open(); win.document.write(doc); win.document.close();
+      const doc='<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(q.quote_no)+' copies</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:18px}h1{font-size:22px;color:#152b49;margin:0}h2{font-size:16px;color:#263b59;margin:8px 0}small{color:#596579}.meta{line-height:1.8;margin:14px 0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#eaf0f6}.n{text-align:right;white-space:nowrap}.total,.summary{text-align:right;margin-top:18px;font-size:16px}.profit{color:#087443;font-size:18px;font-weight:bold}.thanks{margin-top:22px;border-top:1px solid #ccd3dd;padding-top:10px;text-align:center}.copy{min-height:92vh;padding:8px 4px}.copy:first-child{page-break-after:always}@media print{body{margin:12mm}}</style></head><body>'+receipt('CUSTOMER COPY',false)+receipt('PRIVATE BUSINESS COPY',true)+'<button onclick="window.print()">Print both copies / Save PDF</button></body></html>';
+      const win=window.open('','_blank');
+      if(!win)return showToast('Allow pop-ups to print the quotation.');
+      win.document.open();win.document.write(doc);win.document.close();
     }
 
     function readFileAsDataUrl(file) {
